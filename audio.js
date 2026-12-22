@@ -51,8 +51,10 @@ const k=c.createDynamicsCompressor(), up=c.createGain(), lim=c.createDynamicsCom
   motif(s){ const o=this.room(s,.5),t=this.ctx.currentTime+.05; [[220,0],[293.66,.42],[329.63,.84],[440,1.4]].forEach(([f,b])=>{ for(const [h,g] of [[1,.5],[2,.12],[3.93,.1],[9.2,.03]]) this.tone(o,t+b,f*h,h>3?.18:.75,g); }); }
   // เพลงประจำเหตุการณ์ (event ใน data.js): เสียงเหตุการณ์จบก่อน เพลงจึงเริ่ม แล้วเพลงหลักเล่นต่อ
   loadEvent(s){ if(!s.event||s.evReady) return; this.init(); s.evReady=fetch(s.event).then(r=>{ if(!r.ok) throw 0; return r.arrayBuffer(); }).then(b=>new Promise((a,e)=>this.ctx.decodeAudioData(b,a,e))).then(b=>s.evBuf=b).catch(()=>{ s.evReady=null; }); }
-  song(s){ const c=this.ctx,all=c.createGain(),b=c.createBufferSource(); this.hush(); b.buffer=s.evBuf; b.connect(all); all.connect(this.fx); b.start(); this.shot={all:{gain:all.gain,disconnect(){ try{ b.stop(); }catch{} all.disconnect(); }}}; }
-  sfx(s){ clearTimeout(this.ht); this.hold(); const d={rain:4.2,plane:5.6,stone:4.2,gong:5.2,bell:6.4,light:4.4}[s.sfx]||3.6, done=()=>{ this.hush(); this.release(); }; this.ht=setTimeout(()=>{ if(!s.evBuf) return done(); this.song(s); this.ht=setTimeout(done,s.evBuf.duration*1000); },d*1000); this.sound(s); return s.evBuf?d+s.evBuf.duration:0; }
+  // เพลงเริ่มพร้อมเสียงเครื่องบิน: ต้นไฟล์เป็นเสียงแผ่นเบา ๆ ราว 5 วินาที ดนตรีจึงขึ้นพอดีตอนเครื่องบินลับไป
+  song(s){ const c=this.ctx,p=this.shot.all,g=c.createGain(),b=c.createBufferSource(); b.buffer=s.evBuf; g.gain.value=.68; b.connect(g); g.connect(this.fx); b.start(); this.shot={all:{gain:{setTargetAtTime(...a){ p.gain.setTargetAtTime(...a); g.gain.setTargetAtTime(...a); }},disconnect(){ try{ b.stop(); }catch{} g.disconnect(); p.disconnect(); }}}; }
+  cut(){ clearTimeout(this.ht); this.hush(); this.release(); }
+  sfx(s){ clearTimeout(this.ht); this.hold(); const n=s.evBuf?s.evBuf.duration:{rain:4.2,plane:5.6,stone:4.2,gong:5.2,bell:6.4,light:4.4}[s.sfx]||3.6; this.ht=setTimeout(()=>this.cut(),n*1000); this.sound(s); if(s.evBuf) this.song(s); return s.evBuf?n:0; }
   sound(s){ const o=this.room(s,.8),t=this.ctx.currentTime+.03,T=(...a)=>this.tone(o,...a),N=(...a)=>this.noise(o,...a),R=Math.random; ({
     gate(){ N(t,1.5,.5,300,4,520); T(t,92,1.4,.16,'sawtooth',128); T(t+1.45,62,.5,.7); N(t+1.45,.2,.6,240); },
     rain(){ for(let i=0;i<110;i++) T(t+R()*3.4,800+R()*2200,.05,.03+R()*.12); N(t,3.6,.35,4200,.5); },
