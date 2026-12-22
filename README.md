@@ -1,0 +1,13 @@
+# สงขลาก้องเมือง
+
+เว็บเดินฟังเมืองเก่าสงขลา: แผนที่ ดนตรีประจำอาคาร และ AR ที่ยึดกับป้าย QR
+เปิดใช้งาน: https://mengtists.github.io/songkhla-walk/
+
+| ต้องการแก้ | ไฟล์ |
+|---|---|
+| ข้อความ พิกัด จุดที่มีป้าย QR ค่าห้องสะท้อน | `data.js` |
+| เปลี่ยนเพลงเป็นงานบันทึกจริง (64 วินาที เผื่อหัวท้ายข้างละ 0.1 วินาที) | `audio/ID-music.mp3`, `audio/ID-city.mp3` |
+| โมเดล 3D (ถ้าแก้รูปทรง ไฟล์เงา `ao/` จะถูกข้ามจนกว่าจะคำนวณใหม่) | `scenes.js` |
+| พิมพ์ป้าย QR | `signs.html` |
+
+ใช้ [three.js](https://threejs.org) (MIT), [jsQR](https://github.com/cozmo/jsQR) (Apache-2.0), [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT) เสียงเดโมเล่นด้วย FluidR3 GM SoundFont (MIT)

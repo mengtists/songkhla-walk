@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>ป้าย QR สงขลาก้องเมือง</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=IBM+Plex+Sans+Thai:wght@400;700&display=swap" rel="stylesheet">
+<style>@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;font:400 17px/1.5 Inter,'IBM Plex Sans Thai',Arial,sans-serif;color:#0c0c0c;background:#e9e9e7}
+form{padding:20px;display:flex;gap:8px;flex-wrap:wrap;align-items:end}label{flex:1 1 320px}input{display:block;width:100%;font:inherit;padding:12px;border:2px solid #0c0c0c;border-radius:0}button{font:inherit;font-weight:700;padding:13px 22px;border:0;background:#e3120b;color:#fff}
+.s{width:210mm;height:296.5mm;margin:0 auto 20px;background:#fff;break-after:page;display:grid;grid-template-rows:auto auto auto 1fr;overflow:hidden;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.t{display:grid;grid-template-columns:auto 1fr;gap:9mm;padding:9mm 12mm 0;align-items:end}.t b{font-size:150pt;line-height:.82;letter-spacing:-.06em;color:#e3120b}.t img{width:88mm;justify-self:end}h2{font-size:29pt;line-height:1.25;margin:0 12mm;padding:3mm 0;border-top:1.2mm solid #0c0c0c}
+.q{width:158mm;height:158mm;margin:-2mm 0 0 4mm}.q svg{width:100%;height:100%;display:block}.f{background:#e3120b;color:#fff;padding:6mm 12mm;display:grid;grid-template-columns:1fr auto;align-items:start;font-size:15pt;line-height:1.45}.f b{font-size:19pt}
+@media print{form{display:none}.s{margin:0}body{background:none}}</style></head><body>
+<form id="f"><label>ที่อยู่เว็บจริง (HTTPS) ที่ป้ายจะชี้ไป<input id="u" type="url"></label><button>สร้างป้าย</button><button type="button" id="p">พิมพ์</button></form><main id="m"></main>
+<script src="data.js"></script><script src="qrcode.js"></script><script src="ar.js"></script><script>
+const u=document.getElementById('u'), base=new URLSearchParams(location.search).get('u')||window.SITE||(location.protocol.startsWith('http')?location.href.split(/[?#]/)[0].replace(/signs\.html$/,''):window.PREVIEW); u.value=base;
+function make(){ document.getElementById('m').innerHTML=STOPS.filter(s=>s.qr).map(s=>`<section class="s"><div class="t"><b>${s.n}</b><img src="img/e${s.id}.webp" alt=""></div><h2>${s.name}</h2><div class="q">${qrSVG(u.value.trim()+arHash(s))}</div><div class="f"><div><b>สแกน แล้วเล็งป้ายนี้ค้างไว้</b><br>Scan, then keep your camera on this sign.</div><div>สงขลาก้องเมือง</div></div></section>`).join(''); }
+document.getElementById('f').onsubmit=e=>{ e.preventDefault(); make(); }; document.getElementById('p').onclick=()=>print(); make();
+</script></body></html>
