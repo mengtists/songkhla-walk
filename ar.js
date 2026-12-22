@@ -20,7 +20,7 @@ const FOCAL=.80; // ระยะโฟกัสโดยประมาณขอ
 const mode=m=>{ ar.mode=m; $('#arname').textContent=m==='scan'?'สแกนป้าย QR':ar.s?.name||''; D.dataset.mode=m; $('#arcam').textContent=vid.srcObject?'ปิดกล้อง':'เปิดกล้อง'; $('#arflat').hidden=m!=='lock'; $('#arown').hidden=m!=='scan'; $('#aract').hidden=m==='scan'||m==='ask'; $('#arstart').hidden=m!=='ask'; $('#arscan').hidden=m==='scan'||m==='lock'||m==='ask'; $('#arcam').hidden=m==='ask'||!navigator.mediaDevices?.getUserMedia; };
 const cache=new Map(); // เตรียมโมเดลล่วงหน้าตอนเครื่องว่าง จอจึงไม่ค้างเมื่อกดเปิด
 function model(s){ let m=cache.get(s.id); if(!m){ m=SCENES[s.id](); m.ao=sceneAO(s.id,m); cache.set(s.id,m); for(const [k,o] of cache) if(cache.size>3&&o!==m&&o!==ar.m){ cache.delete(k); o.group.traverse(x=>{ x.geometry?.dispose(); x.material?.dispose?.(); }); } } return m; }
-function load(s){ if(ar.m) ar.pivot.remove(ar.m.group); ar.s=s; ar.m=model(s); ar.pivot.add(ar.m.group); Object.assign(ar,{ev:0,o:0,want:0,age:99,hold:0}); $('#arname').textContent=s.name; $('#aract').textContent=s.act;
+function load(s){ A.loadEvent(s); if(ar.m) ar.pivot.remove(ar.m.group); ar.s=s; ar.m=model(s); ar.pivot.add(ar.m.group); Object.assign(ar,{ev:0,o:0,want:0,age:99,hold:0}); $('#arname').textContent=s.name; $('#aract').textContent=s.act;
   $('#spots').innerHTML=ar.m.spots.map((p,i)=>`<button data-i="${i}" aria-label="${p[3]}"><span>${p[3]}</span></button>`).join(''); }
 function open(s,how='view'){ if(ar.on) return; if(!window.THREE){ $('#msg').textContent='โหลดส่วนภาพสามมิติไม่ได้ ตรวจอินเทอร์เน็ตแล้วโหลดหน้านี้ใหม่'; return; }
   try{ if(!ar.r){ ar.r=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'}); const c=ar.r.domElement; c.addEventListener('webglcontextlost',e=>{ e.preventDefault(); ar.lost=true; }); c.addEventListener('webglcontextrestored',()=>{ ar.lost=false; ar.r.userEnv=null; if(ar.sun) relight(); }); } }catch{ $('#msg').textContent='อุปกรณ์นี้ไม่รองรับภาพสามมิติ (WebGL)'; return; }
@@ -59,7 +59,7 @@ function tick(now){ if(!ar.on) return; ar.raf=requestAnimationFrame(tick); if(ar
   if(raw<1000){ ar.ms+=(raw-ar.ms)*.06; if(++ar.fr>40&&ar.ms>38&&ar.q<3){ ar.q++; ar.fr=0; ar.ms=20; ar.w=0; } } ar.r.shadowMap.autoUpdate=false; ar.r.shadowMap.needsUpdate=ar.n++%(ar.q<1?1:ar.q<2?2:4)===0;
   const t=(now-ar.t0)/1000*(calm?.35:1), w=D.clientWidth,h=D.clientHeight,dpr=Math.min([2,1.5,1,.75][ar.q],devicePixelRatio), M=ar.mode; if(ar.w!==w*dpr||ar.h!==h*dpr){ ar.w=w*dpr; ar.h=h*dpr; ar.r.setPixelRatio(dpr); ar.r.setSize(w,h); }
   const L=A.level(); ar.max=Math.max(.05,ar.max*.9985,L); const v=L/ar.max; ar.slow+=(v-ar.slow)*dt*2.2; ar.acc+=dt; const H=SCENE_U.hist.value; while(ar.acc>.0165){ ar.acc-=.0165; H.copyWithin(1,0,HIST_N-1); const up=v-ar.slow; if(!calm&&up>.1&&up>ar.pu&&now-ar.beat>300){ ar.beat=now; ar.pulse=6; } ar.pu=up; H[0]=ar.pulse>0?Math.sin((ar.pulse--)/6*Math.PI*.98)*.95:0; } // จังหวะเสียงแต่ละครั้ง = เส้นคลื่นบางหนึ่งเส้น
-  ar.ev=Math.max(0,ar.ev-dt/3.2); ar.age+=dt; if(ar.hold>0&&(ar.hold-=dt)<=0) ar.want=0; $('#aract').style.setProperty('--h',Math.max(0,ar.hold/HOLD)); ar.o+=(ar.want-ar.o)*Math.min(1,dt*1.9); const asp=w/h, C=ar.cam; C.aspect=asp; const live=!!vid.srcObject;
+  ar.ev=Math.max(0,ar.ev-dt/3.2); ar.age+=dt; if(ar.hold>0&&(ar.hold-=dt)<=0) ar.want=0; $('#aract').style.setProperty('--h',Math.max(0,ar.hold/(ar.len||HOLD))); ar.o+=(ar.want-ar.o)*Math.min(1,dt*1.9); const asp=w/h, C=ar.cam; C.aspect=asp; const live=!!vid.srcObject;
   if(live&&(M==='scan'||M==='lock')) scan(now);
   SCENE_U.cut.value=live&&ar.s.id!=='05'?1:0; ar.shadow.position.y=live?.002:-.158; ar.anchor.visible=M!=='scan';
   if(M==='lock'){ const vw=vid.videoWidth||16,vh=vid.videoHeight||9,s=Math.max(w/vw,h/vh); C.fov=2*Math.atan(h/s/2/(FOCAL*Math.max(vw,vh)))*180/Math.PI; C.position.set(0,0,0); if(qd) C.quaternion.copy(qd); else C.quaternion.identity();
@@ -81,7 +81,7 @@ $('#arflat').onclick=e=>{ ar.flat=!ar.flat; e.target.textContent=ar.flat?'ป้
 $('#arcam').onclick=()=>{ if(vid.srcObject){ stopCam(); mode('view'); hint('ลากเพื่อหมุน ใช้สองนิ้วหรือล้อเมาส์เพื่อย่อขยาย'); } else startCam(false); };
 $('#spots').onclick=e=>{ const b=e.target.closest('button'); if(b){ const o=b.classList.contains('open'); $$('#spots .open').forEach(x=>x.classList.remove('open')); b.classList.toggle('open',!o); } };
 const HOLD=8; // เหตุการณ์จบเองใน 8 วินาที แล้วฉากกลับสู่ปกติ
-$('#aract').onclick=()=>{ ar.ev=1; ar.age=0; ar.want=1; ar.hold=HOLD; A.sfx(ar.s); };
+$('#aract').onclick=()=>{ ar.ev=1; ar.age=0; ar.want=1; const n=A.sfx(ar.s); ar.hold=ar.len=Math.max(HOLD,n); };
 const pts=new Map(); let pin0=0; const zoom=k=>ar.zoom=Math.max(.4,Math.min(6,ar.zoom*k));
 stage.addEventListener('pointerdown',e=>{ pts.set(e.pointerId,[e.clientX,e.clientY]); stage.setPointerCapture(e.pointerId); });
 stage.addEventListener('pointermove',e=>{ const p=pts.get(e.pointerId); if(!p) return; if(pts.size===1){ ar.yaw+=(e.clientX-p[0])*.008; ar.pitch=Math.max(.02,Math.min(1.2,ar.pitch+(e.clientY-p[1])*.005)); } pts.set(e.pointerId,[e.clientX,e.clientY]); if(pts.size===2){ const [a,b]=[...pts.values()], d=Math.hypot(a[0]-b[0],a[1]-b[1]); if(pin0) zoom(d/pin0); pin0=d; } });
