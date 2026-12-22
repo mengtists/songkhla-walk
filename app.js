@@ -91,7 +91,8 @@ const LL=s=>saved[s.id]||s.gps||toLL(s.at), metres=(a,b)=>Math.hypot((a[0]-b[0])
 const tell=(t,...btn)=>{ const e=$('#gmsg'); e.hidden=!t; e.querySelector('p').textContent=t||''; e.querySelector('div').replaceChildren(...btn.map(([n,f,c])=>{ const b=document.createElement('button'); b.textContent=n; b.className=c||'o'; b.onclick=()=>{ tell(); f(); }; return b; })); };
 function startGPS(shift){ if(GPS.on) return; Object.assign(GPS,{on:true,zone:undefined,p:null,at:0,seen:0,bad:0,shift:shift||null,t:0,text:'กำลังหาตำแหน่ง'}); anim=null; quiet(); A.arm(); if(!NAV.on){ if(small.matches) setTab('map'); else $('#walk').scrollIntoView(); } document.body.classList.add('gps'); ui();
   GPS.id=navigator.geolocation.watchPosition(fix,e=>{ if(e.code!==1){ GPS.text='กำลังหาสัญญาณตำแหน่ง'; ui(); return; } // สัญญาณหลุดชั่วคราว: รอต่อ ไม่เลิกเดิน
-    stopGPS(); tell('เบราว์เซอร์ยังไม่ได้รับอนุญาตให้ใช้ตำแหน่ง เปิดสิทธิ์ตำแหน่งของเว็บนี้ในการตั้งค่าเบราว์เซอร์ แล้วลองใหม่',['ลองใหม่',()=>startGPS(),'r'],['เดินจำลองแทน',sim]); },{enableHighAccuracy:true,maximumAge:0,timeout:25000});
+    if(!GPS.p&&!GPS.twice){ GPS.twice=true; const sh=GPS.shift; stopGPS(); setTimeout(()=>startGPS(sh),700); return; } GPS.twice=false; // Safari บางครั้งปฏิเสธครั้งแรกทั้งที่อนุญาตแล้ว
+    stopGPS(); tell(safari?'Safari ยังไม่ส่งตำแหน่งให้เว็บนี้\n1. การตั้งค่า iPhone › ความเป็นส่วนตัวและความปลอดภัย › บริการหาที่ตั้ง › เว็บไซต์ Safari › ขณะใช้แอป\n2. กลับมาแตะปุ่มซ้ายของช่องที่อยู่เว็บ › ตั้งค่าเว็บไซต์ › ตำแหน่ง › อนุญาต':'เบราว์เซอร์ยังไม่ได้รับอนุญาตให้ใช้ตำแหน่ง เปิดสิทธิ์ตำแหน่งให้เบราว์เซอร์ในการตั้งค่าเครื่อง แล้วลองใหม่',['ตั้งค่าแล้ว โหลดใหม่',again,'r'],['เดินจำลองแทน',sim]); },{enableHighAccuracy:true,maximumAge:0,timeout:25000});
   clearTimeout(GPS.wait); GPS.wait=setTimeout(()=>{ if(GPS.on&&!GPS.p) tell('ยังหาตำแหน่งไม่ได้ ลองออกไปที่โล่ง หรือเปิดบริการตำแหน่งของเครื่อง',['รอต่อ',()=>{},'r'],['เดินจำลองแทน',()=>{ stopGPS(); sim(); }]); },20000);
   const lock=()=>navigator.wakeLock?.request('screen').then(w=>{ if(GPS.on) GPS.lock=w; else w.release(); }).catch(()=>{}); lock(); GPS.vis=()=>{ if(!document.hidden) lock(); }; document.addEventListener('visibilitychange',GPS.vis); }
 function stopGPS(){ if(!GPS.on) return; clearTimeout(GPS.wait); navigator.geolocation.clearWatch(GPS.id); GPS.lock?.release().catch(()=>{}); document.removeEventListener('visibilitychange',GPS.vis); Object.assign(GPS,{on:false,text:'',lock:null}); document.body.classList.remove('gps'); if(!drag) place(snap(pos).q); marks(); ui(); }
@@ -109,7 +110,9 @@ function fix(g){ if(!GPS.on) return; if(!GPS.p) tell(); let {latitude:la,longitu
 // บรรทัดสถานะในหน้านำทาง: บอกตรง ๆ ว่าใช้ตำแหน่งจริง ทดสอบ หรือกำลังรอสัญญาณ
 function gpsUI(){ if(!GPS.on){ NAV.status(''); return; } const old=!GPS.seen||performance.now()-GPS.seen>45000, ac=Math.round(GPS.ac||0); NAV.status(old?'กำลังรอสัญญาณ GPS':`${GPS.shift?'ทดสอบ GPS นอกพื้นที่ ·':'ตำแหน่งจริงจาก GPS ·'} ${ac>30?'สัญญาณอ่อน ':''}±${ac} ม.`,old||ac>30); }
 setInterval(()=>{ if(GPS.on&&NAV.on) gpsUI(); },3000);
-const askTurn=()=>{ try{ window.DeviceOrientationEvent?.requestPermission?.().catch(()=>{}); }catch{} }; // iPhone ต้องขอเข็มทิศตอนที่แตะ
+// iPhone: ขอตำแหน่งอย่างเดียวก่อนเสมอ เข็มทิศขอแยกจากปุ่มในหน้านำทาง (ขอพร้อมกันสองอย่างเสี่ยงถูก Safari ปฏิเสธ)
+const iOS=/iP(hone|ad|od)/.test(navigator.userAgent), safari=iOS&&!/CriOS|FxiOS|EdgiOS|GSA|Line|FBA|Instagram/.test(navigator.userAgent);
+function again(){ try{ sessionStorage.setItem('songkhla-again',NAV.want?.id||'-'); }catch{} location.reload(); } // Safari จำคำตอบเดิมจนกว่าจะโหลดหน้าใหม่
 // เดินถึง: เพลงของที่นั่นเริ่มเองหนึ่งรอบ / เดินจากมา: เบาลงแล้วหยุด
 function enter(n){ GPS.zone=n; stopSay(); cur=n; manual=false; A.setVol(1); A.focus(n,true); A.play().then(ui); show(); toCard(n); navigator.vibrate?.([30,60,30]); if(NAV.on&&NAV.to!==n) pass(n); ui(); }
 function leave(){ GPS.zone=null; if(!manual&&A.playing) quiet(); }
@@ -117,7 +120,7 @@ function away(d){ d=Math.max(0,d); if(d>75){ leave(); return; } A.setVol(Math.ma
 let pt; function pass(n){ const e=$('#npass'); e.hidden=false; e.querySelector('span').textContent='กำลังผ่าน '+n.short; clearTimeout(pt); pt=setTimeout(()=>e.hidden=true,9000); }
 const pol=document.permissionsPolicy||document.featurePolicy, canGPS=!!navigator.geolocation&&isSecureContext&&(!pol||pol.allowsFeature('geolocation'))&&window.top===window;
 const askGPS=()=>{ tell(); canGPS?startGPS():tell('ตำแหน่งจริงใช้ได้เมื่อเปิดเว็บจริงบนมือถือ หน้าตัวอย่างนี้อ่านตำแหน่งไม่ได้: '+(window.SITE||'')); };
-$$('.gps_').forEach(b=>b.onclick=()=>GPS.on?stopGPS():(askTurn(),askGPS())); $('#begingps').onclick=()=>{ askTurn(); askGPS(); };
+$$('.gps_').forEach(b=>b.onclick=()=>GPS.on?stopGPS():askGPS()); $('#begingps').onclick=askGPS;
 // ---------- นำทาง
 const NAV=makeNav({$,route,snap,calm,renderer:()=>AR.renderer(),onClose:()=>{ stopWalk(); view(); marks(); toCard(cur); ui(); },onSim:()=>{ WALK.run=!WALK.run; WALK.t=performance.now(); simUI(); if(WALK.run) requestAnimationFrame(walk); },
   onArrive:s=>{ if(GPS.zone!==s||!A.playing) enter(s); stopWalk(); $('#npass').hidden=true; }});
@@ -129,7 +132,7 @@ function walk(now){ if(!WALK.run||!NAV.on||GPS.on) return; const dt=Math.min(.1,
   const [n,d]=place(p); if(d*M_PER_PX<22&&n!==GPS.zone&&n!==NAV.to) enter(n); if(GPS.zone&&!manual) away(dist(p,GPS.zone.at)*M_PER_PX-22); NAV.update(p); requestAnimationFrame(walk); }
 function openNav(s,simulate){ quiet(); A.arm(); tell(); if(!NAV.open(s,pos,{sim:!GPS.on,live:GPS.on})){ $('#msg').textContent='อุปกรณ์นี้แสดงหน้านำทาง 3D ไม่ได้ ใช้แผนที่แทนได้ตามปกติ'; return; } if(!GPS.on){ const [z,zd]=place(snap(pos).q); GPS.zone=zd*M_PER_PX<30?z:null; WALK.run=true; WALK.t=performance.now(); requestAnimationFrame(walk); } gpsUI(); simUI(); ui(); }
 // อยู่หน้างาน: ใช้ตำแหน่งจริง / เปิดบนคอมหรือหน้าตัวอย่าง: เดินจำลอง
-function navTo(s){ askTurn(); if(GPS.on&&GPS.p){ openNav(s); return; } if(canGPS&&matchMedia('(pointer:coarse)').matches){ NAV.want=s; if(!GPS.on) startGPS(); } else openNav(s,true); }
+function navTo(s){ if(GPS.on&&GPS.p){ openNav(s); return; } if(canGPS&&matchMedia('(pointer:coarse)').matches){ NAV.want=s; if(!GPS.on) startGPS(); } else openNav(s,true); }
 $('#nsee').onclick=()=>{ const s=NAV.to; NAV.close(); openStop(s); };
 $('#nar').onclick=()=>{ cur=NAV.to; NAV.close(); show(); openAR(NAV.to.qr&&GPS.on?'scan':undefined); };
 $('#nnext').onclick=()=>{ const s=suggest(NAV.to).next; NAV.retarget(s); $('#nav').classList.toggle('sim',!GPS.on); if(!GPS.on){ WALK.run=true; WALK.t=performance.now(); requestAnimationFrame(walk); } simUI(); };
@@ -165,7 +168,7 @@ function closeStop(){ if(appView!=='stop') return; if(manual) quiet(); stopSay()
 $('#back').onclick=()=>{ if(history.state?.v==='stop') history.back(); else closeStop(); };
 addEventListener('popstate',()=>{ if(NAV.on) NAV.close(); else closeStop(); }); // ปัดกลับของมือถือ = กลับหนึ่งขั้น
 // การ์ดเลื่อนด้านล่างแผนที่
-$('#cards').innerHTML=STOPS.map(s=>`<article data-id="${s.id}"><img src="${img(s)}" alt="" loading="lazy" width="1200" height="900"><div><small></small><b>${s.n} ${s.short}</b></div><button class="o" data-see>รายละเอียด</button><button class="r" data-go>นำทาง</button></article>`).join('');
+$('#cards').innerHTML=STOPS.map(s=>`<article data-id="${s.id}"><button data-see aria-label="รายละเอียด ${s.short}"><img src="${img(s)}" alt="" loading="lazy" width="1200" height="900"><span><small></small><b>${s.n} ${s.short}</b></span></button><button class="r" data-go>นำทาง</button></article>`).join('');
 $('#cards').onclick=e=>{ const c=e.target.closest('article'); if(!c) return; const s=by[c.dataset.id]; const go=e.target.closest('[data-go]'); if(go&&far(s)<15){ openStop(s); listen(s); } else go?navTo(s):openStop(s); };
 let auto=0,ct; function toCard(s){ if(!inApp()||appView!=='map'||NAV.on) return; const b=$(`#cards [data-id="${s.id}"]`), c=$('#cards'); auto=performance.now(); c.scrollTo({left:b.offsetLeft-(c.clientWidth-b.offsetWidth)/2,behavior:calm?'auto':'smooth'}); }
 $('#cards').addEventListener('scroll',()=>{ clearTimeout(ct); ct=setTimeout(()=>{ const c=$('#cards'), x=c.scrollLeft+c.clientWidth/2, b=[...c.children].sort((a,b)=>Math.abs(a.offsetLeft+a.offsetWidth/2-x)-Math.abs(b.offsetLeft+b.offsetWidth/2-x))[0]; if(b&&performance.now()-auto>900) peek(by[b.dataset.id]); },140); });
@@ -175,7 +178,7 @@ let sort='route'; function rows(){ if(!$('#rows')) return; const g=suggest(), L=
 $('#rows').onclick=e=>{ const p=e.target.closest('[data-play]'), b=e.target.closest('[data-id]'); if(p){ const s=by[p.dataset.play]; if(A.playing&&A.cur===s) quiet(); else listen(s); rows(); } else if(b) openStop(by[b.dataset.id]); };
 $$('#sort button').forEach(b=>b.onclick=()=>{ sort=b.dataset.s; $$('#sort button').forEach(x=>x.setAttribute('aria-pressed',x===b)); rows(); });
 $('#reset').onclick=()=>{ heard.clear(); store.set({heard:[]}); marks(); };
-function view(c){ const on=inApp()&&follow; if(on){ const b=svg.getBoundingClientRect(); if(!b.width) return; const p=c||(GPS.on||drag?pos:cur.at), w=430, h=w*b.height/b.width, x=Math.max(-40,Math.min(840-w,p[0]-w/2)), y=Math.max(-20,Math.min(1130-h,p[1]-h*.36)); svg.setAttribute('viewBox',`${x} ${y} ${w} ${h}`); } else svg.setAttribute('viewBox',inApp()?'-10 -20 820 1330':'0 0 800 945'); svg.classList.toggle('near',on); $('#zoom').setAttribute('aria-pressed',!follow); }
+function view(c){ const on=inApp()&&follow; if(on){ const b=svg.getBoundingClientRect(); if(!b.width) return; const p=c||(GPS.on||drag?pos:cur.at), w=470, h=w*b.height/b.width, x=Math.max(-40,Math.min(840-w,p[0]-w/2)), y=Math.max(-20,Math.min(1130-h,p[1]-h*.44)); svg.setAttribute('viewBox',`${x} ${y} ${w} ${h}`); } else svg.setAttribute('viewBox',inApp()?'-10 -20 820 1330':'0 0 800 945'); svg.classList.toggle('near',on); $('#zoom').setAttribute('aria-pressed',!follow); }
 $('#zoom').onclick=()=>{ follow=!follow; view(); }; small.addEventListener('change',()=>{ document.body.classList.remove('app'); if(small.matches) setTab(tab); }); addEventListener('resize',()=>view());
 document.addEventListener('visibilitychange',()=>{ if(document.hidden&&A.playing) quiet(); }); addEventListener('pagehide',()=>quiet()); // ออกจากหน้าเว็บแล้วเพลงไม่ค้าง
 
@@ -190,4 +193,5 @@ if(back&&by[back[0]]){ select(by[back[0]]); AR.open(cur,back[1]?'ask':'view'); }
 else if(h0) small.matches?openStop(h0):$('#walk').scrollIntoView();
 marks();
 addEventListener('hashchange',()=>{ const q=arFrom(location.hash), s=q||fromHash(); if(!s) return; if(s!==cur) select(s,{push:false}); if(q) AR.open(q,'ask'); });
+try{ const w=sessionStorage.getItem('songkhla-again'); if(w){ sessionStorage.removeItem('songkhla-again'); if(canGPS){ if(small.matches) setTab('map'); NAV.want=by[w]||null; startGPS(); } } }catch(e){ console.error(e); }
 }
