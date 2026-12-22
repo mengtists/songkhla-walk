@@ -54,8 +54,20 @@ const k=c.createDynamicsCompressor(), up=c.createGain(), lim=c.createDynamicsCom
   // เพลงเริ่มพร้อมเสียงเครื่องบิน: ต้นไฟล์เป็นเสียงแผ่นเบา ๆ ราว 5 วินาที ดนตรีจึงขึ้นพอดีตอนเครื่องบินลับไป
   song(s){ const c=this.ctx,p=this.shot.all,g=c.createGain(),b=c.createBufferSource(); b.buffer=s.evBuf; g.gain.value=.68; b.connect(g); g.connect(this.fx); b.start(); this.shot={all:{gain:{setTargetAtTime(...a){ p.gain.setTargetAtTime(...a); g.gain.setTargetAtTime(...a); }},disconnect(){ try{ b.stop(); }catch{} g.disconnect(); p.disconnect(); }}}; }
   cut(){ clearTimeout(this.ht); this.hush(); this.release(); }
-  sfx(s){ clearTimeout(this.ht); this.hold(); const n=s.evBuf?s.evBuf.duration:{rain:4.2,plane:5.6,stone:4.2,gong:5.2,bell:6.4,light:4.4}[s.sfx]||3.6; this.ht=setTimeout(()=>this.cut(),n*1000); this.sound(s); if(s.evBuf) this.song(s); return s.evBuf?n:0; }
-  sound(s){ const o=this.room(s,.8),t=this.ctx.currentTime+.03,T=(...a)=>this.tone(o,...a),N=(...a)=>this.noise(o,...a),R=Math.random; ({
+  sfx(s){ clearTimeout(this.ht); this.hold(); const n=s.evBuf?s.evBuf.duration:s.radar?s.radar.turn*s.radar.turns+3.5:{rain:4.2,plane:5.6,stone:4.2,gong:5.2,bell:6.4,light:4.4}[s.sfx]||3.6; this.ht=setTimeout(()=>this.cut(),n*1000); this.sound(s); if(s.evBuf) this.song(s); return s.evBuf||s.radar?n:0; }
+  // โรงสีแดงอ่านตัวเองเป็นเพลง: เสียงเครื่องจักรทุ้มคลอ + โน้ตจากจุดบนอาคาร (radarScore)
+  radar(s){ const o=this.room(s,.8),c=this.ctx,t0=c.currentTime+.03,r=s.radar,end=r.turn*r.turns,src=[],p=this.shot.all;
+    const env=(g,t,v,a,d)=>{ g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(v,t+a); g.gain.exponentialRampToValueAtTime(.0003,t+a+d); }, osc=(to,type,f,t,v,a,d)=>{ const q=c.createOscillator(),g=c.createGain(); q.type=type; q.frequency.value=f; env(g,t,v,a,d); q.connect(g); g.connect(to); q.start(t); q.stop(t+a+d+.05); src.push(q); };
+    const nb=c.createBuffer(1,c.sampleRate*3,c.sampleRate),x=nb.getChannelData(0); for(let i=0;i<x.length;i++) x[i]=Math.random()*2-1; // เครื่องจักรไอน้ำ: เสียงทุ้มเต้นช้า ๆ
+    const n=c.createBufferSource(),lp=c.createBiquadFilter(),g=c.createGain(),lfo=c.createOscillator(),dep=c.createGain(),am=c.createGain(); n.buffer=nb; n.loop=true; lp.type='lowpass'; lp.frequency.value=170; lp.Q.value=.8; am.gain.value=.7; dep.gain.value=.3; lfo.frequency.value=1.25; lfo.connect(dep); dep.connect(am.gain);
+    g.gain.setValueAtTime(0,t0); g.gain.linearRampToValueAtTime(.78,t0+2.5); g.gain.setValueAtTime(.78,t0+end-1); g.gain.linearRampToValueAtTime(0,t0+end+3); n.connect(lp); lp.connect(am); am.connect(g); g.connect(o); n.start(t0); lfo.start(t0); n.stop(t0+end+3.2); lfo.stop(t0+end+3.2); src.push(n,lfo);
+    this.noise(o,t0,1.8,.5,3000,.6,900); // เตาติดไฟ
+    for(let k=0;k<r.turns;k++) for(const q of radarScore(r)){ const t=t0+k*r.turn+q.at, to=c.createStereoPanner?c.createStereoPanner():c.createGain(); if(to.pan) to.pan.value=Math.max(-.8,Math.min(.8,q.x/2.8)); to.connect(o); const v=(.2+.08*k)*(q.f>500?.75:1);
+      if(q.pipe){ osc(to,'triangle',q.f/2,t,v*1.1,.09,3.4); osc(to,'sine',q.f,t,v*.7,.12,3); osc(to,'sine',q.f*1.5,t,v*.16,.2,2.4); } else { osc(to,'sine',q.f,t,v*1.25,.005,1.9); osc(to,'sine',q.f*2,t,v*.3,.004,.8); osc(to,'triangle',q.f*3.93,t,v*.16,.002,.16); }
+      if(k) osc(to,'sine',q.f*2,t+.5,v*.3,.01,1.3); }
+    for(const f of [73.42,110,146.83,220,369.99]) osc(o,'triangle',f,t0+end-.1,.16,.5,2.9); // คอร์ดปิดเมื่อครบรอบ
+    this.shot={all:{gain:p.gain,disconnect(){ src.forEach(q=>{ try{ q.stop(); }catch{} }); p.disconnect(); }}}; }
+  sound(s){ if(s.radar) return this.radar(s); const o=this.room(s,.8),t=this.ctx.currentTime+.03,T=(...a)=>this.tone(o,...a),N=(...a)=>this.noise(o,...a),R=Math.random; ({
     gate(){ N(t,1.5,.5,300,4,520); T(t,92,1.4,.16,'sawtooth',128); T(t+1.45,62,.5,.7); N(t+1.45,.2,.6,240); },
     rain(){ for(let i=0;i<110;i++) T(t+R()*3.4,800+R()*2200,.05,.03+R()*.12); N(t,3.6,.35,4200,.5); },
     plane(){ for(const f of [82,85,88]) T(t,f,5,.13,'sawtooth',f*.86); N(t,5,.3,260,.8,170); },

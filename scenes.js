@@ -6,7 +6,7 @@ const T = THREE;
 const C = {plaster:'plaster#d8cdb9', white:'plaster#ebe6db', red:'plaster#96201c', deep:'plain#5e1217', tile:'tile#8a5140', tile2:'tile#6f4032', wood:'wood#6f5544', dark:'glass#1a1a1a', teal:'wood#4f6a62', lake:'water#2c4443',
   gold:'gold#d6a13a', brick:'brick#96604b', stone:'stone#b9b2a4', grey:'metal#6d6d6b', green:'leaf#5c7440', cream:'plaster#d9c8a2', ochre:'plaster#b99255', shade:'stone#c2c0bb', cloth:'plain#c9271f', lantern:'lantern#e02a1c', fig:'plain#1d1d1f', bronze:'bronze#8a6a34'};
 const HN = 64;
-const U = {hist:{value:new Float32Array(HN)}, cut:{value:0}, amb:{value:1}};
+const U = {hist:{value:new Float32Array(HN)}, cut:{value:0}, amb:{value:1}, dim:{value:1}, swp:{value:new T.Vector4()}, hit:{value:new T.Vector4()}};
 const TEX={}, L=typeof document!=='undefined'?new T.TextureLoader():null;
 function tex(n,t){ const k=n+'_'+t; if(TEX[k]) return TEX[k]; const x=TEX[k]=L.load('tex/'+k+'.webp'); x.wrapS=x.wrapT=T.RepeatWrapping; x.anisotropy=4; if(t==='a') x.encoding=T.sRGBEncoding; return x; }
 const K={ // ขนาดลายซ้ำ(หน่วยโมเดล), ลายที่ใช้, ค่าวัสดุ
@@ -17,13 +17,17 @@ const K={ // ขนาดลายซ้ำ(หน่วยโมเดล), ล
 function mat(kind,src,base,wave){ const [,t,o]=K[kind], m=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,shadowSide:T.DoubleSide,roughness:o.rough??o.roughness??1,metalness:o.metalness??0,envMapIntensity:o.envMapIntensity??1});
   if(o.emissive){ m.emissive.set(o.emissive); m.emissiveIntensity=o.emissiveIntensity; }
   if(t&&L){ if(!o.nomap) m.map=tex(t,'a'); m.normalMap=tex(t,'n'); m.normalScale.setScalar(o.normalScale); if(o.rough===undefined) m.roughnessMap=tex(t,'r'); }
-  m.onBeforeCompile=s=>{ Object.assign(s.uniforms,{hist:U.hist,cut:U.cut,amb:U.amb,src:{value:src},base:{value:base?1:0},wave:{value:new T.Color(wave)}});
+  m.onBeforeCompile=s=>{ Object.assign(s.uniforms,{hist:U.hist,cut:U.cut,amb:U.amb,dim:U.dim,swp:U.swp,hit:U.hit,src:{value:src},base:{value:base?1:0},wave:{value:new T.Color(wave)}});
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float ao; varying float vAO; varying vec3 vL;').replace('#include <begin_vertex>','#include <begin_vertex>\nvAO=ao; vL=position;');
-    s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>\nuniform float hist[${HN}],cut,amb,base; uniform vec3 src,wave; varying float vAO; varying vec3 vL;`)
+    s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>\nuniform float hist[${HN}],cut,amb,base,dim; uniform vec4 swp,hit; uniform vec3 src,wave; varying float vAO; varying vec3 vL;`)
       .replace('void main() {','void main() {\nif(base*cut>.5&&vL.y<.006) discard;')
       .replace('#include <aomap_fragment>',`reflectedLight.indirectDiffuse*=vAO*vAO; reflectedLight.indirectSpecular*=vAO*vAO; reflectedLight.directDiffuse*=mix(1.,vAO,.45);
  { float wd=distance(vL,src)/7.*${HN-1}.; if(wd<${HN-1}.){ int wi=int(wd); float wa=mix(hist[wi],hist[wi+1],fract(wd)), fall=1.-wd/${HN}.; vec3 fn=normalize(cross(dFdx(vL),dFdy(vL)));
-   float hit=.3+.7*max(0.,dot(fn,normalize(src-vL+vec3(0.,.35,0.)))); reflectedLight.directDiffuse+=diffuseColor.rgb*wave*(wa*fall*hit*vAO); } }`)
+   float hitk=.3+.7*max(0.,dot(fn,normalize(src-vL+vec3(0.,.35,0.)))); reflectedLight.directDiffuse+=diffuseColor.rgb*wave*(wa*fall*hitk*vAO); } }
+ if(dim<.999){ reflectedLight.directDiffuse*=dim; reflectedLight.directSpecular*=dim; reflectedLight.indirectDiffuse*=dim; reflectedLight.indirectSpecular*=dim; }
+ if(swp.w>.001){ vec2 q=vL.xy-swp.xy; float a=atan(q.y,q.x)-swp.z, b=mod(a,6.28318), l=length(q), face=.3+.7*max(0.,normalize(cross(dFdx(vL),dFdy(vL))).z);
+   float ray=cos(a)>0.?1.-smoothstep(.012,.05,abs(l*sin(a))):0.; vec3 e=vL-hit.xyz;
+   reflectedLight.directDiffuse+=(diffuseColor.rgb+.03)*vAO*swp.w*(vec3(1.,.86,.68)*face*(exp(-b*1.7)*3.6+ray*10.)+vec3(1.,.5,.18)*hit.w*7./(1.+14.*dot(e,e))); }`)
       .replace('#include <dithering_fragment>','#include <dithering_fragment>\ngl_FragColor.rgb*=amb;'); };
   m.customProgramCacheKey=()=>'echo'; return m; }
 
@@ -125,8 +129,10 @@ const S={
     b.box(-1.25,0,.86,.95,1.15,.03,C.dark); b.box(-1.52,0,.9,.44,1.17,.05,'wood#4a1a16'); b.box(-1.25,1.17,.9,1.7,.05,.06,C.grey); b.box(.35,.2,.88,.8,.8,.06,R2); b.box(-.5,1.2,.93,1.7,.26,.06,C.gold); for(let i=0;i<3;i++) b.box(-1+i*.5,1.25,.98,.2,.16,.03,C.deep);
     b.box(1.95,0,-1,.95,.35,.95,C.stone); b.cyl(1.95,.35,-1,.42,.24,2.75,C.brick,4,Math.PI/4); for(let i=0;i<9;i++){ const y=.6+i*.28,r=.425-.0655*(y-.35)*1; b.cyl(1.95,y,-1,r,r-.003,.03,'brick#8b4529',4,Math.PI/4);} b.cyl(1.95,3.1,-1,.3,.3,.12,C.stone,4,Math.PI/4);
     b.cyl(1.7,0,.9,.55,.55,.28,C.brick,20); b.cyl(1.7,.28,.9,.42,.42,.01,C.dark,20); for(let i=0;i<9;i++){ const a=i/9*6.283; b.add(new T.CylinderGeometry(.015,.015,.56,5),C.grey,1.7+Math.cos(a)*.2,.46,.9+Math.sin(a)*.2,-a,0,.85,0);} b.tree(-2.5,1.1,.7); b.pers(.4,1.6,C.ochre); },src);
-  const sm=smoke(g,14);
-  return {group:g,src,update(t,a,ev,o){ sm.forEach((m,i)=>{ const k=((t*.16+i/14)%1), s=(.7+1.1*Math.max(ev,o))*(.4+k*1.7); m.position.set(1.95+Math.sin(k*5+i)*.16*k+k*.7,3.25+k*1.9,-1); m.scale.setScalar(s); m.material.opacity=.6*Math.min(1,k*9)*(1-k)*Math.min(1,o*1.6); m.visible=o>.01; }); },spots:[[1.95,2.4,-.75,'ปล่องไฟ: ท่อออร์แกนของเมือง'],[1.7,.4,1.0,'ปากเตาเผาแกลบ'],[-.5,2.3,.6,'หลังคาซ้อนชั้น ผนังสังกะสี']]}; },
+  const sm=smoke(g,14), rd=STOPS.find(s=>s.id==='04').radar, sc=radarScore(rd), dg=new T.SphereGeometry(.042,16,12), dots=rd.pts.map(p=>{ const m=new T.Mesh(dg,new T.MeshBasicMaterial({color:'#ffb066',transparent:true,toneMapped:false})); m.position.set(p[0],p[1],p[2]); m.visible=false; g.add(m); return m; });
+  return {group:g,src,update(t,a,ev,o,age){ const on=o>.01, run=age<rd.turn*rd.turns, k=run?Math.min(1,o*1.2):0; // แสงกวาดเดินตามนาฬิกาเดียวกับเสียง
+    U.dim.value=1-.84*Math.min(1,o*1.1); U.swp.value.set(rd.c[0],rd.c[1],Math.PI-age/rd.turn*Math.PI*2,on?Math.max(k,.001):0); let best=null,bv=0; for(const q of sc){ const n=Math.min(rd.turns-1,Math.floor((age-q.at)/rd.turn)), d=n<0?99:age-q.at-n*rd.turn, h=on?Math.exp(-d*(q.pipe?1.1:2.2)):0, m=dots[q.i]; m.visible=on; m.material.opacity=Math.min(1,o)*(.7+.3*h); m.scale.setScalar(1+1.9*h); m.material.color.setRGB(1,.55+.4*h,.25+.6*h); if(h>bv){ bv=h; best=m; } } if(best) U.hit.value.set(best.position.x,best.position.y,best.position.z+.12,bv); else U.hit.value.w=0;
+    sm.forEach((m,i)=>{ const k=((t*.16+i/14)%1), s=(.7+1.1*Math.max(ev,o))*(.4+k*1.7); m.position.set(1.95+Math.sin(k*5+i)*.16*k+k*.7,3.25+k*1.9,-1); m.scale.setScalar(s); m.material.opacity=.6*Math.min(1,k*9)*(1-k)*Math.min(1,o*1.6); m.visible=o>.01; }); },spots:[[1.95,2.4,-.75,'ปล่องไฟ: ท่อออร์แกนของเมือง'],[1.7,.4,1.0,'ปากเตาเผาแกลบ'],[-.5,2.3,.6,'หลังคาซ้อนชั้น ผนังสังกะสี']]}; },
 
 '05'(){ const g=new T.Group(), src=V(.4,.1,.6);
   part(g,b=>{ b.base=1; b.box(0,-.16,.1,6.7,.14,5.7,'plain#3c4a49'); b.box(0,-.03,.1,6.7,.012,5.7,C.lake); { const q=new T.PlaneGeometry(6.7,1.7,90,26); q.rotateX(-Math.PI/2); const p=q.attributes.position; for(let i=0;i<p.count;i++){ const X=p.getX(i),Z=p.getZ(i),e=Math.max(0,1-(Z/.85)**2)*Math.min(1,(3.35-Math.abs(X))*1.6); let h=.55+.32*Math.sin(X*1.5+.6)+.2*Math.sin(X*3.1+Z*2)+.1*Math.sin(X*7.3+Z*5)+.05*Math.sin(X*15+Z*11)+.03*Math.sin(X*29-Z*23); p.setY(i,Math.max(-.05,h*1.15*Math.pow(e,.8)-.05)); } q.computeVertexNormals(); b.add(q,'leaf#66734f',0,0,-1.9,0,0,0,1); } 
