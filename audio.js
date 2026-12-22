@@ -34,8 +34,9 @@ const k=c.createDynamicsCompressor(), up=c.createGain(), lim=c.createDynamicsCom
     for(const [k,o] of Object.entries(this.t)) if(o!==t&&Object.keys(this.t).length>3){ setTimeout(()=>o.out.disconnect(),6000); delete this.t[k]; } }
   setVol(v){ this.vol=v; if(this.ctx) this.bus.gain.setTargetAtTime(.8*v,this.ctx.currentTime,.08); }
   time(){ return this.ctx&&this.playing&&!this.held?Math.max(0,this.pos+this.ctx.currentTime-this.t0)%LOOP:this.pos; }
+  arm(){ this.init(); this.unlock(); this.ctx.resume(); } // เตรียมเสียงไว้ตอนผู้ใช้แตะ เพื่อให้เพลงเริ่มเองได้เมื่อเดินถึง
   async play(){ this.init(); this.unlock(); this.ctx.resume(); if(this.playing) return; this.playing=true; this.bc?.postMessage(1); this.t0=this.ctx.currentTime; this.master.gain.cancelScheduledValues(0); this.master.gain.setTargetAtTime(this.duck,this.t0,.1); if(this.cur) this.start(this.node(this.cur)); }
-  pause(){ this.hush(); clearTimeout(this.ht); if(!this.playing) return; this.pos=this.time(); this.playing=this.held=false; this.stop(); this.el?.pause(); }
+  pause(){ this.hush(); clearTimeout(this.ht); if(!this.playing) return; this.pos=this.time(); this.playing=this.held=false; this.stop(.18); if(!document.body.matches('.gps,.naving')) this.el?.pause(); }
   get loading(){ return this.playing&&!!this.cur&&!this.t[this.cur.id]?.b; }
   seek(p){ this.pos=p; if(!this.ctx) return; this.t0=this.ctx.currentTime; if(this.playing&&this.cur){ this.stop(.05); this.t0=this.free; this.start(this.node(this.cur)); } }
   level(){ if(!this.ctx) return 0; this.an.getFloatTimeDomainData(this.buf); let s=0; for(const v of this.buf) s+=v*v; return Math.sqrt(s/this.buf.length); }

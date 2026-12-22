@@ -13,11 +13,11 @@ function poseFromQR(p,w,h,f){ const M=[[-.5,.5],[.5,.5],[.5,-.5],[-.5,-.5]], A=[
   const m=r1.clone().add(r2).normalize(), n=r1.clone().sub(r2).normalize(); r1.copy(m).add(n).normalize(); r2.copy(m).sub(n).normalize(); // เฉลี่ยความคลาดของสองแกนให้ตั้งฉาก
   return {t,q:new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(r1,r2,r1.clone().cross(r2)))}; }
 
-function makeAR({A,calm,onStop,onUI}){
+function makeAR({A,calm,onStop,onUI,onClose}){
 const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)], D=$('#ar'), stage=$('#stage'), vid=$('#cam'), hint=t=>$('#arhint').textContent=t;
 const ar={on:false,mode:'view',zoom:1,yaw:-.3,pitch:.26,flat:false}; let qd=null, base=null, det=null, busy=false, lastScan=0;
 const FOCAL=.80; // ระยะโฟกัสโดยประมาณของกล้องหลังมือถือ เทียบกับด้านยาวของภาพ
-const mode=m=>{ ar.mode=m; D.dataset.mode=m; $('#arcam').textContent=vid.srcObject?'ปิดกล้อง':'เปิดกล้อง'; $('#arflat').hidden=m!=='lock'; $('#arown').hidden=m!=='scan'; $('#aract').hidden=m==='scan'||m==='ask'; $('#arstart').hidden=m!=='ask'; $('#arscan').hidden=m==='scan'||m==='lock'||m==='ask'; $('#arcam').hidden=m==='ask'||!navigator.mediaDevices?.getUserMedia; };
+const mode=m=>{ ar.mode=m; $('#arname').textContent=m==='scan'?'สแกนป้าย QR':ar.s?.name||''; D.dataset.mode=m; $('#arcam').textContent=vid.srcObject?'ปิดกล้อง':'เปิดกล้อง'; $('#arflat').hidden=m!=='lock'; $('#arown').hidden=m!=='scan'; $('#aract').hidden=m==='scan'||m==='ask'; $('#arstart').hidden=m!=='ask'; $('#arscan').hidden=m==='scan'||m==='lock'||m==='ask'; $('#arcam').hidden=m==='ask'||!navigator.mediaDevices?.getUserMedia; };
 const cache=new Map(); // เตรียมโมเดลล่วงหน้าตอนเครื่องว่าง จอจึงไม่ค้างเมื่อกดเปิด
 function model(s){ let m=cache.get(s.id); if(!m){ m=SCENES[s.id](); m.ao=sceneAO(s.id,m); cache.set(s.id,m); for(const [k,o] of cache) if(cache.size>3&&o!==m&&o!==ar.m){ cache.delete(k); o.group.traverse(x=>{ x.geometry?.dispose(); x.material?.dispose?.(); }); } } return m; }
 function load(s){ if(ar.m) ar.pivot.remove(ar.m.group); ar.s=s; ar.m=model(s); ar.pivot.add(ar.m.group); Object.assign(ar,{ev:0,o:0,want:0,age:99,hold:0}); $('#arname').textContent=s.name; $('#aract').textContent=s.act;
@@ -31,7 +31,7 @@ function open(s,how='view'){ if(ar.on) return; if(!window.THREE){ $('#msg').text
   if(how==='ask'){ mode('ask'); hint('ใส่หูฟัง แล้วแตะเพื่อเปิดกล้องและเสียง'); } else { mode('view'); hint('ลากเพื่อหมุน ใช้สองนิ้วหรือล้อเมาส์เพื่อย่อขยาย'); A.play().then(onUI); if(how==='scan') startCam(true); }
   cancelAnimationFrame(ar.raf); ar.raf=requestAnimationFrame(tick); }
 function relight(){ ar.rig.clear(); ar.sun=sceneLight(ar.scene,ar.r,{size:Math.min(innerWidth,innerHeight)<700?1024:2048}); ar.rig.add(ar.sun,ar.sun.target); }
-function close(){ if(!ar.on) return; ar.on=false; stopCam(); document.body.style.overflow=''; ar.r.domElement.remove(); ar.pivot.remove(ar.m.group); ar.shadow.geometry.dispose(); ar.shadow.material.dispose(); ar.sun.shadow.map?.dispose(); ar.m=null; cancelAnimationFrame(ar.raf); if(D.open) D.close(); }
+function close(){ if(!ar.on) return; ar.on=false; stopCam(); document.body.style.overflow=''; ar.r.domElement.remove(); ar.pivot.remove(ar.m.group); ar.shadow.geometry.dispose(); ar.shadow.material.dispose(); ar.sun.shadow.map?.dispose(); ar.m=null; cancelAnimationFrame(ar.raf); if(D.open) D.close(); onClose?.(); }
 function stopCam(){ vid.srcObject?.getTracks().forEach(t=>t.stop()); vid.srcObject=null; qd=base=null; removeEventListener('deviceorientation',orient); SCENE_U.cut.value=0; SCENE_U.amb.value=1; ar.anchor?.position.set(0,0,0); ar.anchor?.quaternion.identity(); }
 async function startCam(scan){ const wants=ar.s.id;
   try{ await (window.DeviceOrientationEvent?.requestPermission?.()||window.DeviceMotionEvent?.requestPermission?.()); }catch{}
