@@ -11,3 +11,6 @@
 | พิมพ์ป้าย QR | `signs.html` |
 
 ใช้ [three.js](https://threejs.org) (MIT), [jsQR](https://github.com/cozmo/jsQR) (Apache-2.0), [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT) เสียงเดโมเล่นด้วย FluidR3 GM SoundFont (MIT)
+
+## เสียงบรรยาย
+`audio/ID-voice.mp3` เป็นเสียงสังเคราะห์ชั่วคราว สร้างด้วยโมเดล Meta MMS-TTS ภาษาไทย (สัญญาอนุญาต CC BY-NC 4.0 ใช้เชิงพาณิชย์ไม่ได้) เปลี่ยนเป็นเสียงคนอ่านจริงได้โดยวางไฟล์ชื่อเดิมทับ

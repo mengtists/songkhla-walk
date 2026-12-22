@@ -76,12 +76,11 @@ function ui(){ const p=A.playing, here=p&&A.cur===cur, L=p&&A.cur&&A.loading, c=
 function status(){ const t=appView==='stop'?'':GPS.on?GPS.text:appView==='list'?`ฟังแล้ว ${heard.size} จาก 11`:'เริ่มที่ไหนก่อนก็ได้'; $('#asub').textContent=t; $('#atitle').textContent=appView==='stop'?cur.short:appView==='list'?'สถานที่':'แผนที่'; $$('.gps_').forEach(b=>{ b.setAttribute('aria-pressed',GPS.on); }); }
 
 // ---------- เสียงบรรยาย: ไฟล์เสียงจริง > เสียงของ Claude > เสียงไทยในเครื่อง
-let tts=null; const vb=$('#voice'); const thai=()=>window.speechSynthesis?.getVoices().find(v=>v.lang.startsWith('th'));
-const voiceOK=()=>{ vb.hidden=!(tts||thai()); }; window.claude?.use?.('tts').then(t=>{ tts=t; voiceOK(); }).catch(()=>{}); window.speechSynthesis?.addEventListener?.('voiceschanged',voiceOK); voiceOK();
+const vb=$('#voice');
 function stopSay(){ if(!say) return; const s=say; say=null; s.stop?.(); vb.querySelector('b').textContent='ฟังเรื่องเล่า'; vb.classList.remove('is'); }
-vb.onclick=async()=>{ if(say){ stopSay(); return; } const text=cur.story.join('\n'), me={}; A.pause(); A.pos=0; say=me; vb.querySelector('b').textContent='หยุดเรื่องเล่า'; vb.classList.add('is'); ui();
-  try{ if(tts){ me.stop=()=>tts.stop(); await tts.speak(cur.story.map(t=>({text:t,language:'th'})),{rate:.95}); } else { const u=new SpeechSynthesisUtterance(text); u.voice=thai(); u.lang='th-TH'; u.rate=.95; me.stop=()=>speechSynthesis.cancel(); await new Promise((r,j)=>{ u.onend=r; u.onerror=r; speechSynthesis.speak(u); }); } }
-  catch(e){ if(say===me) $('#msg').textContent='เสียงบรรยายใช้ไม่ได้ในขณะนี้ อ่านเรื่องของจุดนี้ได้ด้านล่าง'; } if(say===me) stopSay(); };
+vb.onclick=async()=>{ if(say){ stopSay(); return; } const me={stop:()=>A.hush()}, b=vb.querySelector('b'); $('#msg').textContent=''; A.pause(); A.pos=0; say=me; b.textContent='กำลังโหลดเสียง'; vb.classList.add('is'); ui();
+  try{ await A.narrate(cur,()=>say===me,()=>b.textContent='หยุดเรื่องเล่า'); }
+  catch{ if(say===me) $('#msg').textContent='โหลดเสียงบรรยายไม่ได้ ลองกดอีกครั้ง หรืออ่านเรื่องของจุดนี้ได้ด้านล่าง'; } if(say===me) stopSay(); };
 
 // ---------- ตำแหน่งจริง (GPS)
 // พิกัดของจุด: ค่าที่วัดหน้างาน (gps ใน data.js หรือที่บันทึกในเครื่องนี้) ถ้าไม่มีจึงคำนวณจากแผนที่

@@ -13,7 +13,7 @@ const K={ // ขนาดลายซ้ำ(หน่วยโมเดล), ล
  plaster:[2.4,'plaster',{normalScale:.7}], brick:[.8,'brick',{normalScale:1}], wood:[.85,'wood',{normalScale:.9}], tile:[.95,'tile',{normalScale:1.1}], zinc:[1.1,'zinc',{normalScale:.8,metalness:.12}], stone:[1.5,'stone',{normalScale:.7}],
  leaf:[.8,'leaf',{normalScale:1.4}], plain:[.7,'plain',{normalScale:.5}], glass:[1,null,{roughness:.07,metalness:.0,envMapIntensity:1.5}], metal:[1,'plain',{metalness:.7,normalScale:.3,rough:.5}], gold:[.6,'plain',{metalness:1,normalScale:.5,rough:.42}],
  bronze:[.7,'plaster',{metalness:.85,normalScale:.8,rough:.5}], water:[1.6,'leaf',{metalness:0,normalScale:.16,rough:.08,nomap:1}], lantern:[.4,null,{roughness:.6,emissive:'#b31608',emissiveIntensity:.35}]};
-// เสียงเดินทางบนผิวอาคาร: จุดที่ไกลจากแหล่งเสียงสว่างทีหลัง ตามประวัติความดัง
+// เสียงเดินทางบนผิวอาคารเป็นแสงอุ่นจากต้นเสียง: คิดเป็นแสงที่ตกบนวัสดุ (ลายผิว มุมผนัง และเงาซอกยังอยู่) ไม่ทาสีทับ จุดไกลสว่างทีหลัง
 function mat(kind,src,base,wave){ const [,t,o]=K[kind], m=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,shadowSide:T.DoubleSide,roughness:o.rough??o.roughness??1,metalness:o.metalness??0,envMapIntensity:o.envMapIntensity??1});
   if(o.emissive){ m.emissive.set(o.emissive); m.emissiveIntensity=o.emissiveIntensity; }
   if(t&&L){ if(!o.nomap) m.map=tex(t,'a'); m.normalMap=tex(t,'n'); m.normalScale.setScalar(o.normalScale); if(o.rough===undefined) m.roughnessMap=tex(t,'r'); }
@@ -21,9 +21,10 @@ function mat(kind,src,base,wave){ const [,t,o]=K[kind], m=new T.MeshStandardMate
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float ao; varying float vAO; varying vec3 vL;').replace('#include <begin_vertex>','#include <begin_vertex>\nvAO=ao; vL=position;');
     s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>\nuniform float hist[${HN}],cut,amb,base; uniform vec3 src,wave; varying float vAO; varying vec3 vL;`)
       .replace('void main() {','void main() {\nif(base*cut>.5&&vL.y<.0015) discard;')
-      .replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=vAO*vAO; reflectedLight.indirectSpecular*=vAO*vAO; reflectedLight.directDiffuse*=mix(1.,vAO,.45);')
-      .replace('#include <dithering_fragment>',`#include <dithering_fragment>
- gl_FragColor.rgb*=amb; float wd=distance(vL,src)/7.*${HN-1}.; if(wd<${HN-1}.){ int wi=int(wd); float wa=mix(hist[wi],hist[wi+1],fract(wd)); gl_FragColor.rgb=mix(gl_FragColor.rgb,wave,smoothstep(.45,.7,wa)*(1.-wd/${HN}.)*.92); }`); };
+      .replace('#include <aomap_fragment>',`reflectedLight.indirectDiffuse*=vAO*vAO; reflectedLight.indirectSpecular*=vAO*vAO; reflectedLight.directDiffuse*=mix(1.,vAO,.45);
+ { float wd=distance(vL,src)/7.*${HN-1}.; if(wd<${HN-1}.){ int wi=int(wd); float wa=mix(hist[wi],hist[wi+1],fract(wd)), fall=1.-wd/${HN}.; vec3 fn=normalize(cross(dFdx(vL),dFdy(vL)));
+   float hit=.3+.7*max(0.,dot(fn,normalize(src-vL+vec3(0.,.35,0.)))); reflectedLight.directDiffuse+=diffuseColor.rgb*wave*(wa*fall*hit*vAO); } }`)
+      .replace('#include <dithering_fragment>','#include <dithering_fragment>\ngl_FragColor.rgb*=amb;'); };
   m.customProgramCacheKey=()=>'echo'; return m; }
 
 class B {
@@ -73,11 +74,11 @@ class B {
       const m=new T.Mesh(g,mat(k,src,this.base,wave)); m.castShadow=m.receiveShadow=true; m.userData.kind=k; G.add(m); } G.userData.base=!!this.base; return G; }
 }
 const ground=(b,c=C.shade)=>{ b.base=1; b.box(0,-.16,.1,6.7,.16,5.7,c); return b; };
-let WAVE='#e3120b';
+const WAVE='#ff7a24';
 const part=(root,f,src)=>{ const b=new B(); f(b); const m=b.mesh(src,WAVE); root.add(m); return m; };
 let PUFF; const puff=()=>{ if(!PUFF){ const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d'); for(let i=0;i<26;i++){ const a=i*2.4,r=Math.sqrt(i/26)*30,g=x.createRadialGradient(64+Math.cos(a)*r,64+Math.sin(a)*r,0,64+Math.cos(a)*r,64+Math.sin(a)*r,30); g.addColorStop(0,'rgba(255,255,255,.16)'); g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(0,0,128,128); } PUFF=new T.CanvasTexture(c); } return PUFF; };
 const smoke=(g,n,col='#c9c6c2')=>[...Array(n)].map((_,i)=>{ const m=new T.Sprite(new T.SpriteMaterial({map:L?puff():null,color:col,transparent:true,depthWrite:false,rotation:i})); g.add(m); return m; });
-const ring=(g,n,p,col='#e3120b')=>[...Array(n)].map(()=>{ const m=new T.Mesh(new T.TorusGeometry(1,.008,6,72),new T.MeshBasicMaterial({color:col,transparent:true,toneMapped:false})); m.rotation.x=Math.PI/2; m.position.set(...p); g.add(m); return m; });
+const ring=(g,n,p)=>[...Array(n)].map(()=>{ const m=new T.Mesh(new T.TorusGeometry(1,.03,6,48),new T.MeshStandardMaterial({color:'#9fb9b6',roughness:.12,transparent:true})); m.rotation.x=Math.PI/2; m.position.set(...p); g.add(m); return m; }); // วงกระเพื่อมบนผิวน้ำ
 const V=(x,y,z)=>new T.Vector3(x,y,z);
 const rnd=s=>{ let a=s; return ()=>(a=(a*16807)%2147483647)/2147483647; };
 
@@ -103,7 +104,7 @@ const S={
     b.box(-1.6,.16,.75,.8,.3,.35,C.ochre); const bk=[C.cloth,'plain#d8d2c4',C.fig,C.white,C.deep]; for(let i=0;i<9;i++) b.box(1.05+i*.11,.46,.75,.08,.24+(i%3)*.05,.2,bk[i%5]); b.box(1.5,.16,.75,1.2,.3,.35,C.wood); b.pers(-.9,.95,C.teal,.5); b.tree(-2.55,1.5,1.1); },src);
   const n=260,p=new Float32Array(n*6),r=rnd(5),d=[]; for(let i=0;i<n;i++) d.push([r()*5.6-2.8,r()*4,r()*4.6-2.1,2.4+r()*2]);
   const lg=new T.BufferGeometry(); lg.setAttribute('position',new T.BufferAttribute(p,3)); const lm=new T.LineBasicMaterial({color:'#8b9698',transparent:true,opacity:.6}), rain=new T.LineSegments(lg,lm); rain.frustumCulled=false; g.add(rain);
-  return {group:g,src,update(t,a,ev,o){ const k=Math.min(n,Math.floor(n*(.3+.7*Math.max(ev,o)))); for(let i=0;i<n;i++){ const q=d[i], y=i<k?4-((q[1]+t*q[3])%4):-9; p.set([q[0],y,q[2],q[0]-.02,y+.2,q[2]],i*6);} lg.attributes.position.needsUpdate=true; },spots:[[0,2.3,-.2,'หลังคากระเบื้อง: กลองของฝน'],[1.5,.8,.8,'โกดังข้าวที่กลายเป็นชั้นหนังสือ']]}; },
+  return {group:g,src,update(t,a,ev,o){ const k=Math.min(n,Math.floor(n*Math.max(ev,o))); for(let i=0;i<n;i++){ const q=d[i], y=i<k?4-((q[1]+t*q[3])%4):-9; p.set([q[0],y,q[2],q[0]-.02,y+.2,q[2]],i*6);} lg.attributes.position.needsUpdate=true; },spots:[[0,2.3,-.2,'หลังคากระเบื้อง: กลองของฝน'],[1.5,.8,.8,'โกดังข้าวที่กลายเป็นชั้นหนังสือ']]}; },
 
 '03'(){ const g=new T.Group(), src=V(0,1.4,.9);
   part(g,b=>{ ground(b); b.box(0,0,-.2,2.5,3.3,2.2,'plaster#cdbd9b'); b.cyl(0,0,.9,.95,.95,3.3,'plaster#d4c6a6',8,Math.PI/8);
@@ -116,7 +117,7 @@ const S={
   return {group:g,src,update(t,a,ev,o,age){ const k=age/6; planes.forEach((m,i)=>{ m.children.forEach(c=>c.castShadow=false); m.visible=k<1; m.position.set(-8+16*k-(i?.9:0),4.5+(i===1?.25:0)+Math.sin(t*2+i)*.05,-1.0+(i-1)*1.25*(i?1:.0)); m.rotation.x=Math.sin(t+i)*.08; }); },spots:[[0,3.6,1.4,'ผ่านระเบิดมาได้ทั้งหลัง'],[0,1.6,1.8,'มุมอาคารโค้งรับสี่แยก']]}; },
 
 '04'(){ const g=new T.Group(), src=V(1.95,2.9,-1);
-  part(g,b=>{ ground(b); WAVE='#ffffff'; const R='zinc#8e1512',R2='zinc#8f1a19';
+  part(g,b=>{ ground(b); const R='zinc#8e1512',R2='zinc#8f1a19';
     b.box(-.5,0,-.4,3.2,1.5,2.5,R); b.box(-.5,1.9,-.4,2.2,.75,1.6,R); b.box(-.5,3.0,-.4,1.2,.4,.9,R);
     const slope=(y,w0,d0,w1,d1,h)=>{ const s=new T.CylinderGeometry(1,1,1,4,1); const p=s.attributes.position; for(let i=0;i<p.count;i++){ const top=p.getY(i)>0,X=p.getX(i),Z=p.getZ(i); const a=Math.atan2(Z,X)+Math.PI/4; const q=(Math.round(a/(Math.PI/2))+8)%4; const sx=[1,-1,-1,1][q],sz=[1,1,-1,-1][q]; const c=Math.hypot(X,Z)<.01; p.setXYZ(i,c?0:sx*(top?w1:w0)/2,top?h:0,c?0:sz*(top?d1:d0)/2);} b.add(s,'zinc#96211d',-.5,y,-.4); };
     slope(1.5,3.6,2.9,2.2,1.6,.42); slope(2.65,2.6,2.0,1.2,.9,.38); slope(3.4,1.5,1.2,.3,.2,.34);
@@ -125,7 +126,7 @@ const S={
     b.box(1.95,0,-1,.95,.35,.95,C.stone); b.cyl(1.95,.35,-1,.42,.24,2.75,C.brick,4,Math.PI/4); for(let i=0;i<9;i++){ const y=.6+i*.28,r=.425-.0655*(y-.35)*1; b.cyl(1.95,y,-1,r,r-.003,.03,'brick#8b4529',4,Math.PI/4);} b.cyl(1.95,3.1,-1,.3,.3,.12,C.stone,4,Math.PI/4);
     b.cyl(1.7,0,.9,.55,.55,.28,C.brick,20); b.cyl(1.7,.28,.9,.42,.42,.01,C.dark,20); for(let i=0;i<9;i++){ const a=i/9*6.283; b.add(new T.CylinderGeometry(.015,.015,.56,5),C.grey,1.7+Math.cos(a)*.2,.46,.9+Math.sin(a)*.2,-a,0,.85,0);} b.tree(-2.5,1.1,.7); b.pers(.4,1.6,C.ochre); },src);
   const sm=smoke(g,14);
-  return {group:g,src,update(t,a,ev,o){ sm.forEach((m,i)=>{ const k=((t*.16+i/14)%1), s=(.7+1.1*Math.max(ev,o))*(.4+k*1.7); m.position.set(1.95+Math.sin(k*5+i)*.16*k+k*.7,3.25+k*1.9,-1); m.scale.setScalar(s); m.material.opacity=.6*Math.min(1,k*9)*(1-k); }); },spots:[[1.95,2.4,-.75,'ปล่องไฟ: ท่อออร์แกนของเมือง'],[1.7,.4,1.0,'ปากเตาเผาแกลบ'],[-.5,2.3,.6,'หลังคาซ้อนชั้น ผนังสังกะสี']]}; },
+  return {group:g,src,update(t,a,ev,o){ sm.forEach((m,i)=>{ const k=((t*.16+i/14)%1), s=(.7+1.1*Math.max(ev,o))*(.4+k*1.7); m.position.set(1.95+Math.sin(k*5+i)*.16*k+k*.7,3.25+k*1.9,-1); m.scale.setScalar(s); m.material.opacity=.6*Math.min(1,k*9)*(1-k)*Math.min(1,o*1.6); m.visible=o>.01; }); },spots:[[1.95,2.4,-.75,'ปล่องไฟ: ท่อออร์แกนของเมือง'],[1.7,.4,1.0,'ปากเตาเผาแกลบ'],[-.5,2.3,.6,'หลังคาซ้อนชั้น ผนังสังกะสี']]}; },
 
 '05'(){ const g=new T.Group(), src=V(.4,.1,.6);
   part(g,b=>{ b.base=1; b.box(0,-.16,.1,6.7,.14,5.7,'plain#3c4a49'); b.box(0,-.03,.1,6.7,.012,5.7,C.lake); { const q=new T.PlaneGeometry(6.7,1.7,90,26); q.rotateX(-Math.PI/2); const p=q.attributes.position; for(let i=0;i<p.count;i++){ const X=p.getX(i),Z=p.getZ(i),e=Math.max(0,1-(Z/.85)**2)*Math.min(1,(3.35-Math.abs(X))*1.6); let h=.55+.32*Math.sin(X*1.5+.6)+.2*Math.sin(X*3.1+Z*2)+.1*Math.sin(X*7.3+Z*5)+.05*Math.sin(X*15+Z*11)+.03*Math.sin(X*29-Z*23); p.setY(i,Math.max(-.05,h*1.15*Math.pow(e,.8)-.05)); } q.computeVertexNormals(); b.add(q,'leaf#66734f',0,0,-1.9,0,0,0,1); } 
@@ -144,9 +145,9 @@ const S={
     b.box(.95,0,-.7,2.9,.95,1.7,C.brick); b.box(.95,.95,-.7,2.9,.85,1.75,C.wood); for(let i=0;i<5;i++) b.win(-.2+i*.58,1.1,.18,.32,.45,C.dark,'wood#54392a'); for(let i=0;i<3;i++) b.arch(-.05+i*.85,0,.17,.46,.78,C.dark); b.roof(.95,1.8,-.7,3.15,.68,2.15,C.tile,C.tile2,{up:.12});
     b.cyl(1.5,0,1.35,.52,.5,.52,C.brick,18); for(let i=0;i<3;i++) b.cyl(1.5,.1+i*.15,1.35,.525,.525,.02,'brick#8b4529',18); b.cyl(1.5,.52,1.35,.54,.54,.05,'brick#8b4529',18); b.cyl(1.5,.571,1.35,.4,.4,.005,'water#1a2c2d',18);
     for(const x of[.4,2.45]){ b.cyl(x,0,1.7,.16,.2,.28,C.tile,10); b.ball(x,.48,1.7,.24,C.green);} b.pers(.75,1.9,C.teal,.5); },src);
-  const rings=ring(g,6,[1.5,.6,1.35]);
+  const rings=ring(g,4,[1.5,.577,1.35]);
   const stone=new T.Mesh(new T.IcosahedronGeometry(.09,0),new T.MeshStandardMaterial({color:'#4a4640',roughness:.9})); g.add(stone);
-  return {group:g,src,update(t,a,ev,o,age){ stone.visible=age<.45; stone.position.set(1.5,.6+Math.max(0,1.6*(1-(age/.45)**2)),1.35); rings.forEach((m,i)=>{ const k=age<9?(age-.45-i*.35)/2.6:((t*.18+i/6)%1); const on=k>0&&k<1; m.visible=on; if(on){ m.scale.setScalar(.38+k*2.1); m.position.y=.6+k*1.7; m.material.opacity=(1-k)*(age<9?1:.4); } }); },spots:[[1.5,.9,1.35,'บ่อน้ำกลางบ้าน'],[-1.5,2.7,.3,'ตึกขาวแบบตะวันตก'],[1.4,1.6,.3,'เรือนไม้แบบจีน']]}; },
+  return {group:g,src,update(t,a,ev,o,age){ stone.visible=age<.45; stone.position.set(1.5,.6+Math.max(0,1.6*(1-(age/.45)**2)),1.35); rings.forEach((m,i)=>{ const k=age<9?(age-.45-i*.4)/1.7:-1, on=k>0&&k<1; m.visible=on; if(on){ m.scale.set(.05+k*.33,.05+k*.33,.35); m.material.opacity=(1-k)*.8; } }); },spots:[[1.5,.9,1.35,'บ่อน้ำกลางบ้าน'],[-1.5,2.7,.3,'ตึกขาวแบบตะวันตก'],[1.4,1.6,.3,'เรือนไม้แบบจีน']]}; },
 
 '07'(){ const g=new T.Group(), src=V(.2,1.9,0);
   part(g,b=>{ ground(b); const w=C.white, bl='plaster#8fa6ac'; b.box(-.5,0,-.3,3.4,1.15,2.2,w); for(let i=0;i<6;i++) b.arch(-1.92+i*.57,.08,.83,.4,.85,bl); b.box(-.5,1.15,-.3,3.6,.1,2.4,C.stone);
@@ -164,7 +165,7 @@ const S={
     for(const x of[-.5,.1,.7,1.3]) for(const z of[1.7,2.2]) b.pers(x,z,[C.teal,C.ochre,C.deep,C.white][(x*10+z*10|0)%4]||C.teal,.4); },src);
   const act=[0,1].map(i=>{ const m=part(g,b=>{ b.cyl(0,0,0,.17,.07,.5,i?C.cloth:C.gold,10); b.ball(0,.57,0,.075,'plain#e7d9c8',1.15); b.cyl(0,.68,0,.13,.02,.12,i?C.gold:C.teal,8); for(const s of[-1,1]) b.add(new T.CylinderGeometry(.01,.01,.5,4),C.gold,s*.14,.86,0,0,0,-s*.5,0); b.box(0,.33,0,.55,.07,.07,i?C.red:C.gold); },src); m.position.set(-2.15+i*.5,.45,1.45); return m; });
   const lan=[...Array(12)].map((_,i)=>{ const m=part(g,b=>{ b.ball(0,0,0,.13,C.lantern,.85); b.box(0,.1,0,.1,.03,.1,C.gold); b.box(0,-.2,0,.03,.12,.03,C.gold); },src); const r=i<6?0:1; m.position.set(-2.4+(i%6)*.96,2.3-Math.sin((i%6)/5*3.14)*.35,.1+r*1.6); return m; });
-  return {group:g,src,update(t,a,ev,o){ act.forEach((m,i)=>{ m.rotation.y=Math.sin(t*(1.5+i)+i)*1.1*(.3+o); m.position.y=.45+Math.abs(Math.sin(t*4+i))*.1*o; }); lan.forEach((m,i)=>{ m.rotation.z=Math.sin(t*1.6+i)*.12*(1+2*ev); m.scale.setScalar(1+a*.25); }); },spots:[[-1.9,1.95,1.9,'เวทีงิ้ว'],[0,2.6,-1,'หลังคาศาลเจ้าแบบจีน'],[0,.9,-.4,'ห้องประดิษฐานหลักเมือง']]}; },
+  return {group:g,src,update(t,a,ev,o){ act.forEach((m,i)=>{ m.rotation.y=Math.sin(t*(1.5+i)+i)*1.4*o; m.position.y=.45+Math.abs(Math.sin(t*4+i))*.1*o; }); lan.forEach((m,i)=>{ m.rotation.z=Math.sin(t*1.6+i)*.12*(1+2*ev); m.scale.setScalar(1+a*.25); }); },spots:[[-1.9,1.95,1.9,'เวทีงิ้ว'],[0,2.6,-1,'หลังคาศาลเจ้าแบบจีน'],[0,.9,-.4,'ห้องประดิษฐานหลักเมือง']]}; },
 
 '0X'(){ const g=new T.Group(), src=V(0,1.5,1);
   part(g,b=>{ ground(b); b.box(0,0,-.5,3.8,2.1,2.8,'wood#94755a'); for(let i=0;i<20;i++) b.box(-1.85+i*.195,0,.905,.025,2.1,.02,'wood#7c6048'); b.gable(0,2.1,-.5,3.05,1.15,4.15,'zinc#8d8a86',Math.PI/2);
@@ -181,7 +182,7 @@ const S={
     for(let i=0;i<8;i++) for(let j=0;j<5;j++) b.box(-1.05+i*.3,.0,-.35+j*.3,.3,.02,.3,(i+j)%2?'plaster#e2ded4':'plaster#7c2a22');
     for(const [x,z,c] of[[-1.7,1.3,C.white],[.05,1.55,C.white],[1.75,1.2,C.white]]){ b.cyl(x,.02,z,.05,.05,.48,C.wood,8); b.cyl(x,.5,z,.42,.42,.035,'plain#dcd9d2',20); b.cyl(x+.12,.55,z,.03,.045,.07,'plain#f1efe9',10); b.cyl(x-.15,.55,z+.12,.03,.045,.07,'plain#f1efe9',10); for(let k=0;k<3;k++){ const a=k*2.1+x; b.pers(x+Math.cos(a)*.68,z+Math.sin(a)*.62,[C.ochre,C.teal,C.red][k],.5);} } },src);
   const st=smoke(g,9,'#ffffff'); st.forEach((m,i)=>m.userData=[[-1.6,1.3],[.15,1.55],[1.85,1.2]][i%3]);
-  return {group:g,src,update(t,a,ev,o){ st.forEach((m,i)=>{ const k=((t*.22+i/9)%1),u=m.userData; m.position.set(u[0]+Math.sin(k*7+i)*.12,.7+k*(.8+o),u[1]); m.scale.setScalar(.18+k*(.4+.5*o)); m.material.opacity=Math.min(1,k*6)*(1-k)*(.35+.6*o); }); },spots:[[0,1.15,-.4,'ป้ายร้านอักษรจีน'],[.05,.8,1.55,'โต๊ะเดียว สามสำเนียง'],[2,2.2,-.6,'ตึกแถวช่องหน้าต่างโค้ง']]}; },
+  return {group:g,src,update(t,a,ev,o){ st.forEach((m,i)=>{ const k=((t*.22+i/9)%1),u=m.userData; m.position.set(u[0]+Math.sin(k*7+i)*.12,.7+k*(.8+o),u[1]); m.scale.setScalar(.18+k*(.4+.5*o)); m.material.opacity=Math.min(1,k*6)*(1-k)*.95*o; m.visible=o>.01; }); },spots:[[0,1.15,-.4,'ป้ายร้านอักษรจีน'],[.05,.8,1.55,'โต๊ะเดียว สามสำเนียง'],[2,2.2,-.6,'ตึกแถวช่องหน้าต่างโค้ง']]}; },
 
 '10'(){ const g=new T.Group(), src=V(1.95,1.25,1.1);
   part(g,b=>{ ground(b); b.box(-.4,0,-.5,4,.2,2.6,C.stone); b.box(-.4,.2,-.5,3.7,.14,2.3,C.white); b.box(-.4,.34,-.6,2.9,1.35,1.5,C.white); for(let i=0;i<7;i++) for(const z of[.5,-1.55]) b.box(-2.02+i*.54,.34,z,.13,1.4,.13,C.white);
@@ -190,8 +191,7 @@ const S={
     for(const s of[-1,1]) for(const [w,y] of[[1.85,3.05],[1.35,3.38]]) b.add(new T.ConeGeometry(.07,.55,5),C.gold,-.4+s*w,y+.2,-.5,0,0,-s*.35,0);
     for(const s of[-1,1]) for(const z of[.85,1.35]) b.cyl(1.95+s*.5,0,1.1+(z-1.1),.05,.05,1.75,C.wood,8); b.box(1.95,1.7,1.1,1.3,.1,.8,C.wood); b.roof(1.95,1.8,1.1,1.55,.55,1.1,C.tile,C.tile2,{curve:1.3,up:.1}); b.tree(-2.6,1.4,.9); b.tree(2.5,-1.1,1); b.pers(1.2,1.8,C.ochre,.5); },src);
   const bell=part(g,b=>{ b.cyl(0,-.75,0,.3,.17,.58,C.bronze,18); b.ball(0,-.17,0,.17,C.bronze,.7); b.cyl(0,-.78,0,.32,.32,.05,C.bronze,18); b.cyl(0,-.1,0,.02,.02,.14,C.dark,6); },src); bell.position.set(1.95,1.68,1.1);
-  const rings=ring(g,5,[1.95,1.2,1.1]);
-  return {group:g,src,update(t,a,ev,o,age){ bell.rotation.z=Math.sin(t*3.2)*(.05+.4*ev); rings.forEach((m,i)=>{ const k=age<8?(age-i*.45)/3.4:-1; m.visible=k>0&&k<1; if(m.visible){ m.scale.setScalar(.35+k*3.2); m.material.opacity=1-k; } }); },spots:[[1.95,1.2,1.5,'ระฆัง: เสียงสุดท้ายของทาง'],[-.4,2.9,0,'หลังคาซ้อนชั้นแบบช่างหลวง'],[-.75,1.1,.4,'ซุ้มหน้าต่าง']]}; }
+  return {group:g,src,update(t,a,ev,o,age){ bell.rotation.z=Math.sin(t*3.2)*(.05+.4*ev); },spots:[[1.95,1.2,1.5,'ระฆัง: เสียงสุดท้ายของทาง'],[-.4,2.9,0,'หลังคาซ้อนชั้นแบบช่างหลวง'],[-.75,1.1,.4,'ซุ้มหน้าต่าง']]}; }
 };
 
 // แสงและฉากหลังร่วม
@@ -199,6 +199,6 @@ function light(scene,r,{size=2048}={}){ r.outputEncoding=T.sRGBEncoding; r.toneM
   if(!r.userEnv){ const e=new T.Scene(), sky=new T.Mesh(new T.SphereGeometry(20,32,16),new T.ShaderMaterial({side:T.BackSide,vertexShader:'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 p;void main(){float h=p.y;vec3 c=mix(vec3(.95,.95,.96),vec3(.42,.55,.78),smoothstep(0.,.75,h));c=mix(vec3(.36,.33,.30),c,smoothstep(-.08,.04,h));float s=max(0.,dot(p,normalize(vec3(-.6,.75,.62))));c+=vec3(9.,7.6,5.6)*pow(s,260.)+vec3(.9,.75,.55)*pow(s,10.);gl_FragColor=vec4(c,1.);}'})); e.add(sky); const pm=new T.PMREMGenerator(r); r.userEnv=pm.fromScene(e,.015).texture; }
   scene.environment=r.userEnv; const s=new T.DirectionalLight('#fff0db',3.1); s.position.set(-5.4,8.2,6.4); s.castShadow=true; s.shadow.mapSize.set(size,size); Object.assign(s.shadow.camera,{left:-4.8,right:4.8,top:4.8,bottom:-4.8,near:1,far:26}); s.shadow.bias=-.0006; s.shadow.normalBias=.012; s.shadow.radius=3; return s; }
 function loadAO(k,m){ return fetch('ao/'+k+'.bin').then(r=>r.ok?r.arrayBuffer():0).then(b=>{ if(!b) return; const a=new Uint8Array(b); let o=0; const base=m.group.children.find(g=>g.userData.base); if(!base||base.children.reduce((s,c)=>s+c.geometry.attributes.ao.count,0)!==a.length) return; for(const c of base.children){ const t=c.geometry.attributes.ao; t.array.set(a.subarray(o,o+t.count)); t.needsUpdate=true; o+=t.count; } }).catch(()=>{}); }
-const X={}; for(const k in S) X[k]=()=>{ WAVE=k==='08'?'#ffffff':'#e3120b'; return S[k](); };
+const X={}; for(const k in S) X[k]=()=>S[k]();
 window.SCENES=X; window.SCENE_U=U; window.HIST_N=HN; window.sceneLight=light; window.sceneAO=loadAO;
 })();
