@@ -22,8 +22,9 @@ const cache=new Map(); // เตรียมโมเดลล่วงหน้
 function model(s){ let m=cache.get(s.id); if(!m){ m=SCENES[s.id](); m.ao=sceneAO(s.id,m); cache.set(s.id,m); for(const [k,o] of cache) if(cache.size>3&&o!==m&&o!==ar.m){ cache.delete(k); o.group.traverse(x=>{ x.geometry?.dispose(); x.material?.dispose?.(); }); } } return m; }
 function load(s){ A.loadEvent(s); if(ar.m) ar.pivot.remove(ar.m.group); ar.s=s; ar.m=model(s); ar.pivot.add(ar.m.group); Object.assign(ar,{ev:0,o:0,want:0,age:99,hold:0}); $('#arname').textContent=s.name; $('#aract').textContent=s.act;
   $('#spots').innerHTML=ar.m.spots.map((p,i)=>`<button data-i="${i}" aria-label="${p[3]}"><span>${p[3]}</span></button>`).join(''); }
+function renderer(){ if(!ar.r){ ar.r=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'}); const c=ar.r.domElement; c.addEventListener('webglcontextlost',e=>{ e.preventDefault(); ar.lost=true; }); c.addEventListener('webglcontextrestored',()=>{ ar.lost=false; ar.r.userEnv=null; if(ar.sun) relight(); }); } return ar.r; } // หน้านำทางใช้ตัวเดียวกัน ลายผิวจึงโหลดครั้งเดียว
 function open(s,how='view'){ if(ar.on) return; if(!window.THREE){ $('#msg').textContent='โหลดส่วนภาพสามมิติไม่ได้ ตรวจอินเทอร์เน็ตแล้วโหลดหน้านี้ใหม่'; return; }
-  try{ if(!ar.r){ ar.r=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'}); const c=ar.r.domElement; c.addEventListener('webglcontextlost',e=>{ e.preventDefault(); ar.lost=true; }); c.addEventListener('webglcontextrestored',()=>{ ar.lost=false; ar.r.userEnv=null; if(ar.sun) relight(); }); } }catch{ $('#msg').textContent='อุปกรณ์นี้ไม่รองรับภาพสามมิติ (WebGL)'; return; }
+  try{ renderer(); }catch{ $('#msg').textContent='อุปกรณ์นี้ไม่รองรับภาพสามมิติ (WebGL)'; return; }
   ar.on=true; D.showModal(); document.body.style.overflow='hidden'; ar.r.setClearColor(0,0); stage.append(ar.r.domElement);
   ar.scene=new THREE.Scene(); ar.cam=new THREE.PerspectiveCamera(42,1,.05,300); ar.anchor=new THREE.Group(); ar.pivot=new THREE.Group(); ar.anchor.add(ar.pivot); ar.scene.add(ar.anchor);
   ar.rig=new THREE.Group(); ar.anchor.add(ar.rig); relight(); ar.shadow=new THREE.Mesh(new THREE.PlaneGeometry(26,26),new THREE.ShadowMaterial({opacity:.34})); ar.shadow.rotation.x=-Math.PI/2; ar.shadow.receiveShadow=true; ar.pivot.add(ar.shadow);
@@ -88,4 +89,4 @@ stage.addEventListener('pointermove',e=>{ const p=pts.get(e.pointerId); if(!p) r
 for(const k of ['pointerup','pointercancel']) stage.addEventListener(k,e=>{ pts.delete(e.pointerId); pin0=0; });
 stage.addEventListener('wheel',e=>{ e.preventDefault(); zoom(Math.exp(-e.deltaY*.0012)); },{passive:false});
 D.addEventListener('keydown',e=>{ const k={ArrowLeft:()=>ar.yaw-=.15,ArrowRight:()=>ar.yaw+=.15,ArrowUp:()=>ar.pitch=Math.min(1.2,ar.pitch+.08),ArrowDown:()=>ar.pitch=Math.max(.02,ar.pitch-.08),'+':()=>zoom(1.1),'-':()=>zoom(.9)}[e.key]; if(k){ e.preventDefault(); k(); } });
-return {open,state:ar,prepare:s=>{ if(window.THREE&&!ar.on) model(s); }}; }
+return {open,renderer,state:ar,prepare:s=>{ if(window.THREE&&!ar.on) model(s); }}; }

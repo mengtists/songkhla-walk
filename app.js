@@ -114,7 +114,7 @@ const pol=document.permissionsPolicy||document.featurePolicy, canGPS=!!navigator
 const askGPS=()=>{ tell(); canGPS?startGPS():tell('ตำแหน่งจริงใช้ได้เมื่อเปิดเว็บจริงบนมือถือ หน้าตัวอย่างนี้อ่านตำแหน่งไม่ได้: '+(window.SITE||'')); };
 $$('.gps_').forEach(b=>b.onclick=()=>GPS.on?stopGPS():askGPS()); $('#begingps').onclick=askGPS;
 // ---------- นำทาง
-const NAV=makeNav({$,route,snap,onClose:()=>{ stopWalk(); view(); marks(); toCard(cur); ui(); },onSim:()=>{ WALK.run=!WALK.run; WALK.t=performance.now(); simUI(); if(WALK.run) requestAnimationFrame(walk); },
+const NAV=makeNav({$,route,snap,calm,renderer:()=>AR.renderer(),onClose:()=>{ stopWalk(); view(); marks(); toCard(cur); ui(); },onSim:()=>{ WALK.run=!WALK.run; WALK.t=performance.now(); simUI(); if(WALK.run) requestAnimationFrame(walk); },
   onArrive:s=>{ if(GPS.zone!==s||!A.playing) enter(s); stopWalk(); $('#npass').hidden=true; }});
 NAV.pick=s=>{ if(s!==NAV.to){ NAV.retarget(s); if(!GPS.on&&!WALK.run){ WALK.run=true; WALK.t=performance.now(); requestAnimationFrame(walk); } simUI(); } };
 const WALK={run:false,t:0,ff:false}; // เดินจำลอง: ความเร็วคนเดิน 1.1 ม./วินาที หรือเร่ง 8 เท่า

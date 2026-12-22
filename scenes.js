@@ -20,7 +20,7 @@ function mat(kind,src,base,wave){ const [,t,o]=K[kind], m=new T.MeshStandardMate
   m.onBeforeCompile=s=>{ Object.assign(s.uniforms,{hist:U.hist,cut:U.cut,amb:U.amb,src:{value:src},base:{value:base?1:0},wave:{value:new T.Color(wave)}});
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float ao; varying float vAO; varying vec3 vL;').replace('#include <begin_vertex>','#include <begin_vertex>\nvAO=ao; vL=position;');
     s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>\nuniform float hist[${HN}],cut,amb,base; uniform vec3 src,wave; varying float vAO; varying vec3 vL;`)
-      .replace('void main() {','void main() {\nif(base*cut>.5&&vL.y<.0015) discard;')
+      .replace('void main() {','void main() {\nif(base*cut>.5&&vL.y<.006) discard;')
       .replace('#include <aomap_fragment>',`reflectedLight.indirectDiffuse*=vAO*vAO; reflectedLight.indirectSpecular*=vAO*vAO; reflectedLight.directDiffuse*=mix(1.,vAO,.45);
  { float wd=distance(vL,src)/7.*${HN-1}.; if(wd<${HN-1}.){ int wi=int(wd); float wa=mix(hist[wi],hist[wi+1],fract(wd)), fall=1.-wd/${HN}.; vec3 fn=normalize(cross(dFdx(vL),dFdy(vL)));
    float hit=.3+.7*max(0.,dot(fn,normalize(src-vL+vec3(0.,.35,0.)))); reflectedLight.directDiffuse+=diffuseColor.rgb*wave*(wa*fall*hit*vAO); } }`)
