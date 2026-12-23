@@ -27,7 +27,7 @@ function open(s,how='view'){ if(ar.on) return; if(!window.THREE){ $('#msg').text
   try{ renderer(); }catch{ $('#msg').textContent='อุปกรณ์นี้ไม่รองรับภาพสามมิติ (WebGL)'; return; }
   ar.on=true; D.showModal(); document.body.style.overflow='hidden'; ar.r.setClearColor(0,0); stage.append(ar.r.domElement);
   ar.scene=new THREE.Scene(); ar.cam=new THREE.PerspectiveCamera(42,1,.05,300); ar.anchor=new THREE.Group(); ar.pivot=new THREE.Group(); ar.anchor.add(ar.pivot); ar.scene.add(ar.anchor);
-  ar.rig=new THREE.Group(); ar.anchor.add(ar.rig); relight(); ar.shadow=new THREE.Mesh(new THREE.PlaneGeometry(26,26),new THREE.ShadowMaterial({opacity:.3})); ar.shadow.rotation.x=-Math.PI/2; ar.shadow.receiveShadow=true; ar.pivot.add(ar.shadow);
+  ar.rig=new THREE.Group(); ar.anchor.add(ar.rig); relight(); ar.shadow=new THREE.Mesh(new THREE.PlaneGeometry(26,26),new THREE.ShadowMaterial({opacity:.3,depthWrite:false})); ar.shadow.rotation.x=-Math.PI/2; ar.shadow.receiveShadow=true; ar.pivot.add(ar.shadow);
   ar.m=null; load(s); Object.assign(ar,{sk:0,ms:20,fr:0,n:0,q:ar.q||0,yaw:-.3,pitch:.26,zoom:1,max:.12,slow:.5,pu:0,beat:0,pulse:0,acc:0,t0:performance.now(),last:performance.now(),w:0,flat:false}); SCENE_U.hist.value.fill(0);
   if(how==='ask'){ mode('ask'); hint('ใส่หูฟัง แล้วแตะเพื่อเปิดกล้องและเสียง'); } else { mode('view'); hint('ลากเพื่อหมุน ใช้สองนิ้วหรือล้อเมาส์เพื่อย่อขยาย'); A.play().then(onUI); if(how==='scan') startCam(true); }
   cancelAnimationFrame(ar.raf); ar.raf=requestAnimationFrame(tick); }
@@ -72,7 +72,7 @@ function tick(now){ if(!ar.on) return; ar.raf=requestAnimationFrame(tick); if(ar
     if(M==='cam'&&qd){ ar.pivot.position.set(0,-2.4,-dst); C.position.set(0,0,0); C.quaternion.copy(base).multiply(qd); } else { ar.pivot.position.set(0,0,0); C.position.set(0,1.45+Math.sin(ar.pitch)*dst,Math.cos(ar.pitch)*dst); C.lookAt(0,asp<1?1.25:1.5,0); } }
   if(M==='scan'&&now-ar.since>12000){ ar.since=1e15; hint('ยังไม่เจอป้าย ลองเข้าใกล้ขึ้น เลี่ยงแสงสะท้อน หรือวางโมเดลเอง'); }
   { const S=ar.pivot.scale.x, k=ar.sun.shadow.camera; ar.rig.position.copy(ar.pivot.position); ar.rig.scale.setScalar(S); ar.rig.rotation.set(ar.flat&&M==='lock'?Math.PI/2:0,0,0); if(ar.sk!==S){ ar.sk=S; k.left=k.bottom=-4.8*S; k.right=k.top=4.8*S; k.near=1*S; k.far=26*S; k.updateProjectionMatrix(); ar.sun.shadow.normalBias=.012*S; } }
-  C.updateProjectionMatrix(); ar.m.update(t,v,ar.ev,ar.o,ar.age); ar.r.render(ar.scene,C);
+  C.updateProjectionMatrix(); ar.m.update(t,v,ar.ev,ar.o,ar.age); Sketch.render(ar.r,ar.scene,C,{t:calm?0:t,line:w<700?.9:1.1,samples:ar.q<2?4:0});
   const q=new THREE.Vector3(); $$('#spots button').forEach((b,i)=>{ const p=ar.m.spots[i]; q.set(p[0],p[1],p[2]).applyMatrix4(ar.m.group.matrixWorld).project(C); b.style.transform=`translate(${(q.x*.5+.5)*w}px,${(-q.y*.5+.5)*h}px)`; b.style.visibility=ar.anchor.visible&&q.z<1&&Math.abs(q.x)<1?'visible':'hidden'; b.classList.toggle('left',q.x>.1); });
   }
 
