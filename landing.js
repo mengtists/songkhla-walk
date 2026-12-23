@@ -3,7 +3,7 @@
 const TOWN={"W": 1500, "H": 1300, "dy": 636, "m": [4.077346, 0, 0, 0, 0, 3.511852, -0.687979, -0.665422, 0, -3.130565, -0.771771, -0.746467, -1610.551707, 1565.282657, 2606.342392, 2717.609855], "s": {"02": [0, 0, 238, 370, 421, 779], "0X": [240, 0, 130, 163, 893, 833], "10": [372, 0, 231, 161, 1103, 709], "06": [605, 0, 162, 157, 575, 373], "03": [769, 0, 187, 156, 725, 806], "04": [0, 372, 199, 154, 307, 235], "07": [201, 372, 202, 140, 830, 987], "09": [405, 372, 185, 137, 916, 597], "01": [592, 372, 220, 136, 587, 970], "08": [814, 372, 143, 122, 863, 483], "05": [0, 528, 183, 106, 309, 424]}};
 function makeCover({A,legs,calm,quiet}){
 const $=q=>document.querySelector(q), D=$('#cover'), cv=$('#cvs'), x=cv.getContext('2d'), hyp=Math.hypot, clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)), N=STOPS.length;
-const im=new Image(); im.src='img/town.webp?v=42'; const rnd=i=>{ const s=Math.sin(i*127.1+11.7)*43758.5453; return s-Math.floor(s); };
+const im=new Image(); im.src='img/town.webp?v=43'; const rnd=i=>{ const s=Math.sin(i*127.1+11.7)*43758.5453; return s-Math.floor(s); };
 // ---- เส้นทางจริงต่อกันเป็นเส้นเดียว
 const P=[], Q=[0]; let L=0; legs.forEach((l,i)=>{ l.forEach((p,j)=>{ if(j||!i){ if(P.length) L+=hyp(p[0]-P[P.length-1][0],p[1]-P[P.length-1][1]); P.push([p[0],p[1],L]); } }); Q.push(L); }); const at=Q.map(v=>v/L);
 const walk=u=>{ const d=clamp(u)*L; let i=1; while(i<P.length-1&&P[i][2]<d) i++; const a=P[i-1],b=P[i],k=(d-a[2])/((b[2]-a[2])||1); return [a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]; };
