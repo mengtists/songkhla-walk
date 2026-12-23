@@ -102,31 +102,48 @@ const S={
   return {group:g,src,update(t,a,ev,o){ const k=.25+1.35*o; L.rotation.y=-k; R.rotation.y=k; },spots:[[0,2.2,.4,'ชื่อเมืองบนซุ้มประตู'],[2.15,1.6,.2,'แนวกำแพงเมือง']]}; },
 
 '02'(){ const g=new T.Group(), src=V(0,1.6,.4);
-  // ตามภาพถ่ายจริง: หลังคาจั่วชันกระเบื้องดินเผาปลายแหลม สันปูนสองข้าง กันสาดสังกะสีขึ้นสนิม เรือนไม้เกือบดำ เสาปูน
-  part(g,b=>{ ground(b); const DK='wood#2f2826', DK2='wood#3a302c', CE='stone#aaa393', PL='plaster#cbc3b0', w=5.0, zr=-.75, yr=2.95, ye=1.55, D=1.45, r=rnd(11);
-    b.box(0,0,-.1,5.5,.1,3.1,'stone#b9b2a3'); b.box(0,.1,-1.95,w,1.45,.1,PL); for(const e of[-1,1]) b.box(e*(w/2-.05),.1,-.75,.1,1.45,2.4,PL);
-    for(const e of[-1,1]){ const h=new T.Shape(); h.moveTo(-1.28,0); h.lineTo(1.28,0); h.lineTo(0,yr-1.62); h.closePath(); b.add(new T.ShapeGeometry(h),PL,e*(w/2-.02),1.52,zr,Math.PI/2); }
-    b.box(0,.1,-.55,w-.2,1.45,.06,'wood#241f1d'); b.box(0,1.36,.32,w-.16,.2,.08,DK);                                         // ผนังในและคานหน้า
-    for(const x of[-2.1,-1.15,1.2,2.12]) for(let k=0;k<5;k++) b.box(x-.2+k*.1,.1,.3,.085,1.27,.035,k%2?DK:DK2);          // บานไม้กระดานตั้ง
-    for(const x of[-2.42,0,2.42]) b.box(x,.1,.36,.17,1.45,.17,CE);
-    for(const [x,q] of[[-.62,1],[.62,-1]]){ b.box(x,.1,-.42,.82,.95,.18,'wood#4b3a30'); for(let y=0;y<3;y++) for(let k=0;k<9;k++) b.box(x-.35+k*.086,.16+y*.3,-.33,.062,.18+((k*7+y*3)%4)*.02,.1,['plain#a42a2c','plain#d9cdb2','plain#3c5a7d','plain#c9a35c','plain#6d5030'][(k*q+y*2+9)%5]); }  // ชั้นหนังสือ
-    for(const x of[-1.6,-.75,.75,1.65]) b.box(x,1.0,.2,.01,.36,.01,DK).ball(x,.98,.2,.034,'lantern#ffd27a');
-    b.box(.52,1.03,.36,.34,.17,.02,'plain#d3bd62');
-    // หลังคา
-    const L=Math.hypot(D,yr-ye), a=Math.atan2(yr-ye,D), nr=22, nc=52, ex=L/nr, tw=(w-.1)/nc; for(const sd of[-1,1]){ const ry=sd>0?0:Math.PI; b.add(new T.PlaneGeometry(w,L),'tile#3d2e27',0,(yr+ye)/2-.015,zr+sd*D/2,ry,a-Math.PI/2);
-      for(let j=0;j<nr;j++) for(let c=-1;c<nc;c++){ const x=-w/2+.05+(c+.5+(j%2)*.5)*tw; if(x<-w/2+.06||x>w/2-.06) continue; const n=Math.sin(x*2.1+j*.31+sd)+Math.sin(x*5.3-j*.5)*.6, v=r()+n*.09; const col=v>.93?'c9bda6':v>.82?'a08a70':v>.55?'76593f':v>.26?'604633':'4b372b';
-        const t=new T.Shape(), l=ex*1.95, h=tw*.5; t.moveTo(-h,0); t.lineTo(h,0); t.lineTo(h,-l*.5); t.lineTo(0,-l); t.lineTo(-h,-l*.5); t.closePath(); const u=j*ex; b.add(new T.ShapeGeometry(t),'tile#'+col,sd*x,yr-u*Math.sin(a)+.012,zr+sd*(u*Math.cos(a)+.006),ry,a-Math.PI/2-.075); } }
-    b.box(0,yr-.03,zr,w+.1,.09,.17,'stone#a39b8c');
-    for(const e of[-1,1]) for(const sd of[-1,1]) for(let k=0;k<6;k++){ const f=(k+.5)/6, sag=.05*Math.sin(f*Math.PI); b.add(new T.BoxGeometry(.24,.12,L/6*1.06),'stone#c4beb0',e*(w/2+.02),yr-f*(yr-ye)+.05-sag*.4,zr+sd*f*D,0,sd*(a+(.5-f)*.12)); }
-    // กันสาดสังกะสีลอน แผ่นละสี
-    const ZC=['b06a45','a9674a','8d6553','99705d','8a6152','946857','a27562','8b6455','967060','8f6756','9b715e','87604f']; for(let k=0;k<12;k++){ const pw=6.0/12, z=new T.PlaneGeometry(pw+.02,1.02,24,1), p=z.attributes.position; for(let m=0;m<p.count;m++) p.setZ(m,Math.sin((p.getX(m)+k*pw)*Math.PI*2/(pw/6))*.013+(k%2)*.006); z.computeVertexNormals(); b.add(z,'zinc#'+ZC[k],-3+pw/2+k*pw,1.44,1.06,0,.3-Math.PI/2,0,1); }
-    for(const x of[-2.25,.98,2.2]) b.add(new T.BoxGeometry(.035,.01,1.0),'zinc#d6cec2',x,1.468,1.06,0,.3);
-    b.box(0,1.23,1.52,5.9,.055,.05,DK); for(const x of[-2.42,0,2.42]) b.add(new T.BoxGeometry(.05,.05,.92),DK,x,1.06,.86,0,-.5); // คานและค้ำยัน
-    b.pers(-1.25,.95,C.teal,.5); b.pers(.35,1.3,C.ochre,.5); b.pers(1.75,.9,C.fig,.48); b.tree(3.0,-1.7,.95); },src);
+  // ตามภาพถ่ายจริง: เรือนไม้แบบไทยภาคใต้ หลังคาแอ่นลาดยาว ช่วงบนชัน ช่วงล่างผ่อน ไหลต่อเข้ากันสาดสังกะสีที่ยื่นต่ำ ให้น้ำฝนไหลลงพ้นตัวเรือน
+  const zr=-.85, yr=2.8, ye=1.64, D=1.75, yw=u=>ye+(yr-ye)*(.84*(1-u)+.16*(1-u)*(1-u)), eave=[1.98,1.27];
+  part(g,b=>{ ground(b); const DK='wood#33353a', DK2='wood#3d3f45', IN='wood#26262a', CE='stone#a8a190', PL='plaster#cfc6b0', W=4.9, RW=5.6, r=rnd(11), zf=.55, zb=-2.2;
+    const beam=(x,z1,y1,z2,y2,w,h,c)=>{ const l=Math.hypot(z2-z1,y2-y1); b.add(new T.BoxGeometry(w,h,l),c,x,(y1+y2)/2,(z1+z2)/2,0,Math.atan2(y1-y2,z2-z1)); };
+    b.box(0,0,-.55,W+.3,.08,3.5,'stone#aaa495'); b.box(0,0,1.45,6.7,.1,.95,'stone#c3bcab'); b.box(0,0,1.96,6.7,.075,.06,'stone#8d8778');                             // ทางเท้าและขอบทาง
+    for(let x=0;x<16;x++) for(let z=0;z<8;z++) b.box(-2.25+x*.3,.08,-2.0+z*.33,.285,.012,.315,'brick#'+['a5674c','8f5a45','b0795a','7f5846','9b7c66'][(r()*5)|0]);              // พื้นดินเผา
+    // ผนังปูนข้างและหลัง
+    for(const e of[-1,1]){ const h=new T.Shape(); h.moveTo(zf-zr,0); for(let k=0;k<=8;k++){ const q=1-k/8; h.lineTo((zf-zr)*q,yw((zf-zr)*q/D)-.1); } for(let k=1;k<=8;k++){ const q=k/8; h.lineTo((zb-zr)*q,yw((zr-zb)*q/D)-.1); } h.lineTo(zb-zr,0); h.closePath(); const x=new T.ExtrudeGeometry(h,{depth:.09,bevelEnabled:false}); x.translate(0,0,-.045); b.add(x,PL,e*(W/2-.05),.06,zr,-Math.PI/2); }
+    b.box(-1.45,.08,zb,2.0,1.6,.08,PL); b.box(1.45,.08,zb,2.0,1.6,.08,PL); b.box(0,1.1,zb,.95,.58,.08,PL); b.box(0,.08,zb-.03,.9,1.02,.02,'plain#dfe3b4'); for(let k=0;k<9;k++) b.box(-1.9+k*.13,1.2,zb+.045,.06,.1,.01,'plain#efe9c9');
+    // ตู้หนังสือไม้ โต๊ะกลม เสาอิฐ
+    for(const [x,z,q] of[[1.75,-1.95,1],[.95,-1.95,2],[-1.75,-1.95,3]]){ b.box(x,.09,z,.72,1.0,.2,'wood#5e3b2a'); for(let y=0;y<4;y++){ b.box(x,.14+y*.235,z+.1,.64,.2,.02,'wood#33221a'); for(let k=0;k<9;k++) b.box(x-.28+k*.07,.145+y*.235,z+.115,.052,.13+((k*7+y*3)%4)*.015,.03,['plain#a42a2c','plain#d9cdb2','plain#3c5a7d','plain#c9a35c','plain#7a8f6a'][(k*q+y*2+9)%5]); } }
+    for(let k=0;k<17;k++) b.box(1.05+((k%2)-.5)*.02,.09+k*.082,-.75,.22,.07,.2,'brick#'+['a8694c','b98666','946048'][k%3]); b.cyl(-.95,.09,-.2,.03,.03,.36,DK,8); b.cyl(-.95,.45,-.2,.27,.27,.03,'wood#55555a',20); for(const a of[.6,2.7,4.8]) b.cyl(-.95+Math.cos(a)*.4,.09,-.2+Math.sin(a)*.4,.06,.07,.2,'wood#6b3f2a',10);
+    for(const x of[-1.5,-.5,.6,1.6]) b.box(x,1.12,-.1,.01,.5,.01,DK).ball(x,1.1,-.1,.034,'lantern#ffd27a');
+    // หน้าเรือน: เสาปูน แผงไม้นอนเหนือช่องเปิด บานเฟี้ยมไม้ดำพับสองข้าง
+    for(const x of[-2.36,.55,2.36]) b.box(x,.08,zf,.17,1.6,.16,CE);
+    for(let k=0;k<4;k++) b.box(0,1.25+k*.105,zf-.02+k*.004,W-.1,.1,.05,k%2?DK:DK2); b.box(0,1.2,zf+.02,W-.1,.05,.1,IN);
+    for(const [x,e] of[[-2.2,1],[.4,-1],[.7,1],[2.2,-1]]) for(let k=0;k<4;k++) b.box(x+e*k*.082,.08,zf+(k%2?.05:-.05),.02,1.13,.2,k%2?DK:DK2,(k%2?1:-1)*.55); for(const x of[1.72,-1.72]) for(let k=0;k<2;k++) b.box(x+(k-.5)*.17,.08,zf,.16,1.13,.03,k?DK:DK2);
+    b.box(1.0,1.1,zf+.1,.36,.24,.015,'plain#e6d15a',0,0,-.12);
+    // กระเบื้องดินเผาปลายแหลม เรียงตามเส้นลาด
+    const nr=24, nc=54, tw=(RW-.12)/nc; for(const sd of[-1,1]){ const ry=sd>0?0:Math.PI; for(let k=0;k<10;k++){ const u=k/10,v=(k+1)/10; beam(0,zr+sd*u*D,yw(u)-.03,zr+sd*v*D,yw(v)-.03,RW-.04,.03,'tile#3a2c25'); }
+      for(let j=0;j<nr;j++){ const u=j/nr, u2=Math.min(1.05,(j+1.95)/nr), z1=u*D,z2=u2*D,y1=yw(u),y2=yw(u2), l=Math.hypot(z2-z1,y2-y1), a=Math.atan2(y1-y2,z2-z1); for(let c=-1;c<nc;c++){ const x=-RW/2+.06+(c+.5+(j%2)*.5)*tw; if(x<-RW/2+.07||x>RW/2-.07) continue; const n=Math.sin(x*2.1+j*.31+sd)+Math.sin(x*5.3-j*.5)*.6, v=r()+n*.09, col=v>.95?'bfb092':v>.85?'94795a':v>.55?'6d5340':v>.26?'574235':'44352c';
+        const t=new T.Shape(), h=tw*.5; t.moveTo(-h,0); t.lineTo(h,0); t.lineTo(h,-l*.5); t.lineTo(0,-l); t.lineTo(-h,-l*.5); t.closePath(); b.add(new T.ShapeGeometry(t),'tile#'+col,sd*x,y1+.008,zr+sd*z1,ry,a-Math.PI/2-.06); } } }
+    for(let k=0;k<14;k++) b.add(new T.CylinderGeometry(.05,.05,RW/14*1.04,8),'tile#57453a',-RW/2+(k+.5)*RW/14,yr+.015,zr,0,0,Math.PI/2,1);                                      // ครอบสันเตี้ย
+    for(const e of[-1,1]) for(const sd of[-1,1]) for(let k=0;k<9;k++){ const u=k/9,v=(k+1.08)/9; beam(e*RW/2,zr+sd*u*D,yw(u)+.02,zr+sd*v*D,yw(v)+.02,.085,.05,'stone#8f897c'); beam(e*(RW/2-.02),zr+sd*u*D,yw(u)-.055,zr+sd*v*D,yw(v)-.055,.035,.09,DK); }   // ปูนทับชายบางและปั้นลมไม้
+    for(const e of[-1,1]) for(const z of[-1.9,-.85,.2]) b.box(e*(RW/2-.17),yw(Math.abs(z-zr)/D)-.17,z,.34,.05,.05,DK);                                                                  // แปยื่นรับชายคา
+    // กันสาดสังกะสีลอน ลาดต่อจากหลังคา
+    const za=.72, ya=1.685, len=Math.hypot(eave[0]-za,ya-eave[1]), aa=Math.atan2(ya-eave[1],eave[0]-za), AW=6.1, ZC=['b8704a','c0774c','8d6553','99705d','8a6152','946857','a27562','8b6455','967060','8f6756','9b715e','87604f']; for(let k=0;k<12;k++){ const pw=AW/12, z=new T.PlaneGeometry(pw+.02,len,24,1), p=z.attributes.position; for(let m=0;m<p.count;m++) p.setZ(m,Math.sin((p.getX(m)+k*pw)*Math.PI*2/(pw/6))*.012+(k%2)*.006); z.computeVertexNormals(); b.add(z,'zinc#'+ZC[k],-AW/2+pw/2+k*pw,(ya+eave[1])/2,(za+eave[0])/2,0,aa-Math.PI/2,0,1); }
+    b.add(new T.BoxGeometry(.05,.01,len),'zinc#d6cec2',-2.03,(ya+eave[1])/2+.016,(za+eave[0])/2,0,aa); b.box(0,eave[1]-.12,eave[0]-.05,AW-.06,.1,.035,'wood#454850');
+    for(const x of[-2.36,.55,2.36]) beam(x,zf+.05,.93,eave[0]-.1,eave[1]-.05,.045,.045,DK); for(const x of[-2.36,-.9,.55,2.36]) beam(x,zf,1.56,eave[0]-.06,eave[1]-.03,.04,.04,DK);          // ค้ำยันเฉียงใต้กันสาด
+    const bike=(x,z,ry,c)=>{ const L=b.loc(x,.1,z,ry), rod=(p,q,k=.008,m=c)=>{ const A=V(...L(...p)),B_=V(...L(...q)),d=B_.clone().sub(A), e=new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(V(0,1,0),d.clone().normalize()),'YXZ'), M=A.lerp(B_,.5); b.add(new T.CylinderGeometry(k,k,d.length(),6),m,M.x,M.y,M.z,e.y,e.x,e.z,1); }; // จักรยาน
+      for(const e of[-.21,.21]){ b.add(new T.TorusGeometry(.13,.009,6,24),C.fig,...L(e,.14,0),ry); for(let k=0;k<4;k++){ const q=k*Math.PI/4; rod([e-Math.cos(q)*.12,.14-Math.sin(q)*.12,0],[e+Math.cos(q)*.12,.14+Math.sin(q)*.12,0],.0025,'metal#9a9b97'); } }
+      rod([-.21,.14,0],[-.02,.13,0]); rod([-.21,.14,0],[-.07,.29,0]); rod([-.02,.13,0],[-.08,.33,0]); rod([-.07,.29,0],[.15,.3,0]); rod([-.02,.13,0],[.15,.29,0]); rod([.21,.14,0],[.14,.36,0]); rod([.13,.36,-.07],[.13,.36,.07]); b.box(...L(-.085,.33,0),.09,.02,.045,C.fig,ry); };
+    bike(-1.75,1.25,.12,'metal#4a4d52'); bike(1.95,1.2,-.1,'metal#4a4d52'); b.box(2.13,.37,1.18,.1,.08,.09,'plain#e0b83c');
+    b.pers(-.45,1.35,C.teal,.5); b.pers(1.15,1.7,C.fig,.48); b.tree(-2.95,-2.1,1.15); },src);
   const n=260,p=new Float32Array(n*6),r=rnd(5),d=[]; for(let i=0;i<n;i++) d.push([r()*5.6-2.8,r()*4,r()*4.6-2.1,2.4+r()*2]);
-  const lg=new T.BufferGeometry(); lg.setAttribute('position',new T.BufferAttribute(p,3)); const lm=new T.LineBasicMaterial({color:'#3f6288',transparent:true,opacity:.75,toneMapped:false}), rain=new T.LineSegments(lg,lm); rain.frustumCulled=false; g.add(rain);
-  return {group:g,src,update(t,a,ev,o){ const k=Math.min(n,Math.floor(n*Math.max(ev,o))); for(let i=0;i<n;i++){ const q=d[i], y=i<k?4-((q[1]+t*q[3])%4):-9; p.set([q[0],y,q[2],q[0]-.02,y+.2,q[2]],i*6);} lg.attributes.position.needsUpdate=true; },spots:[[0,2.35,.0,'กระเบื้องดินเผา: กลองของฝน'],[.62,.7,-.2,'โกดังข้าวที่กลายเป็นชั้นหนังสือ']]}; },
-
+  const lines=(q,o,c='#3f6288')=>{ const lg=new T.BufferGeometry(); lg.setAttribute('position',new T.BufferAttribute(q,3)); const m=new T.LineSegments(lg,new T.LineBasicMaterial({color:c,transparent:true,opacity:o,toneMapped:false})); m.frustumCulled=false; g.add(m); return lg; };
+  const lg=lines(p,.75), roofY=z=>{ const u=Math.abs(z-zr)/D; return z>zr+D*.93?1.7-(z-.72)*(1.7-eave[1])/(eave[0]-.72):yw(u)+.03; };
+  // น้ำไหลลงตามหลังคา ผ่านกันสาด แล้วหยดจากชายคา
+  const m2=200,p2=new Float32Array(m2*6),d2=[]; for(let i=0;i<m2;i++) d2.push([r()*5.3-2.65,r(),.85+r()*.4]); const lw=lines(p2,.95,'#d9ebf7'), Lz=eave[0]-zr, at=k=>k<1?[zr+Lz*k*k*(1.6-.6*k),0]:[eave[0]+(k-1)*.12,Math.min(1,(k-1)*2.4)], wy=k=>{ const [z,f]=at(k); return [k<1?roofY(z)+.015:eave[1]-(eave[1]-.1)*f*f,z]; };
+  return {group:g,src,update(t,a,ev,o){ const w=Math.max(ev,o), k=Math.floor(n*w); for(let i=0;i<n;i++){ const q=d[i], z=q[2], fl=z<eave[0]&&z>zr-D&&Math.abs(q[0])<2.9?roofY(z):0, y=4-((q[1]+t*q[3])%4), on=i<k&&y>fl; p.set([q[0],on?y:-9,z,q[0]-.02,on?y+.2:-9,z],i*6); } lg.attributes.position.needsUpdate=true;
+    const k2=Math.floor(m2*w); for(let i=0;i<m2;i++){ const q=d2[i], f=((t*q[2]*.75+q[1])%1)*1.4, A=wy(f), B_=wy(Math.max(0,f-.085)); p2.set(i<k2?[q[0],A[0],A[1],q[0],B_[0],B_[1]]:[0,-9,0,0,-9,0],i*6); } lw.attributes.position.needsUpdate=true; },
+    spots:[[0,2.25,.0,'หลังคาลาดยาว: ฝนไหลลงถึงกันสาด'],[.95,.6,.6,'โกดังข้าวที่กลายเป็นห้องสมุด']]}; },
 '03'(){ const g=new T.Group(), src=V(0,1.4,.9);
   part(g,b=>{ ground(b); b.box(0,0,-.2,2.5,3.3,2.2,'plaster#cdbd9b'); b.cyl(0,0,.9,.95,.95,3.3,'plaster#d4c6a6',8,Math.PI/8);
     for(let f=0;f<3;f++){ b.box(0,1.02+f*1.05,-.2,2.7,.12,2.4,C.stone); b.cyl(0,1.02+f*1.05,.9,1.08,1.08,.12,C.stone,8,Math.PI/8);
