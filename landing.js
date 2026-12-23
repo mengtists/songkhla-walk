@@ -3,7 +3,7 @@
 const TOWN={"W": 1500, "H": 1300, "dy": 636, "m": [4.077346, 0, 0, 0, 0, 3.511852, -0.687979, -0.665422, 0, -3.130565, -0.771771, -0.746467, -1610.551707, 1565.282657, 2606.342392, 2717.609855], "s": {"02": [0, 0, 238, 370, 421, 779], "0X": [240, 0, 130, 163, 893, 833], "10": [372, 0, 231, 161, 1103, 709], "06": [605, 0, 162, 157, 575, 373], "03": [769, 0, 187, 156, 725, 806], "04": [0, 372, 199, 154, 307, 235], "07": [201, 372, 202, 140, 830, 987], "09": [405, 372, 185, 137, 916, 597], "01": [592, 372, 220, 136, 587, 970], "08": [814, 372, 143, 122, 863, 483], "05": [0, 528, 183, 106, 309, 424]}};
 function makeCover({A,legs,calm,quiet}){
 const $=q=>document.querySelector(q), D=$('#cover'), cv=$('#cvs'), x=cv.getContext('2d'), hyp=Math.hypot, clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)), N=STOPS.length;
-const im=new Image(); im.src='img/town.webp?v=49'; const rnd=i=>{ const s=Math.sin(i*127.1+11.7)*43758.5453; return s-Math.floor(s); };
+const im=new Image(); im.src='img/town.webp?v=50'; const rnd=i=>{ const s=Math.sin(i*127.1+11.7)*43758.5453; return s-Math.floor(s); };
 // ---- เส้นทางจริงต่อกันเป็นเส้นเดียว
 const P=[], Q=[0]; let L=0; legs.forEach((l,i)=>{ l.forEach((p,j)=>{ if(j||!i){ if(P.length) L+=hyp(p[0]-P[P.length-1][0],p[1]-P[P.length-1][1]); P.push([p[0],p[1],L]); } }); Q.push(L); }); const at=Q.map(v=>v/L);
 const walk=u=>{ const d=clamp(u)*L; let i=1; while(i<P.length-1&&P[i][2]<d) i++; const a=P[i-1],b=P[i],k=(d-a[2])/((b[2]-a[2])||1); return [a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]; };
@@ -14,60 +14,22 @@ const LV=[13,27,42,58,76,96,118], ISO=LV.map(()=>[]); { const S=13,X0=-60,Y0=-70
 const SN=330, SEC=[...Array(SN)].map((_,i)=>{ const u=i/(SN-1); let k=0; while(k<N-2&&at[k+1]<u) k++; const t=clamp((u-at[k])/(at[k+1]-at[k])), a=PEAKS[STOPS[k].id], b=PEAKS[STOPS[k+1].id], e=t*t*(3-2*t), v=(p,s)=>{ let r=0; const c=Math.floor(s*95); for(let q=-7;q<=7;q++) r+=p[(c+q+96)%96]; return r/1500; }; return v(a,t)*(1-e)+v(b,t)*e; }); { const lo=Math.min(...SEC),hi=Math.max(...SEC); SEC.forEach((v,i)=>SEC[i]=(v-lo)/(hi-lo)); }
 const secAt=u=>{ const i=clamp(u)*(SN-1),a=i|0; return SEC[a]+(SEC[Math.min(SN-1,a+1)]-SEC[a])*(i-a); };
 
-// ---- เสียง: ไมโครซาวด์บน Tone.js มีแต่นอยส์กับกลิตช์ ไม่มีทำนอง ทุกอย่างแห้ง คม ตรงกริด 16 ช่อง
-// คลิก ซับ นอยส์ตัดขอบ นอยส์บดบิต สัญญาณ 1 บิต ฝุ่นไฟฟ้าสถิต ฮัมไฟฟ้า และพิกัดจริงของอาคารที่อ่านเป็นข้อมูล
-const T16=.118;
-// กลองซับและแสนร์ของแต่ละอาคาร (x = ตี)
-const KICK=['x.....x...x.....','x..x......x.....','x.........x..x..','x.x.......x.....','x......x..x...x.','x....x......x...'], SNR=['....x.......x...','....x.........x.','............x...','....x..x....x...'];
-// กลิตช์ [ช่องใน 32, ชนิด, ความยาวเป็นช่อง]: s = สะดุดซ้ำ  r = เร่งซ้ำ  c = นอยส์บดบิต  l = สัญญาณ 1 บิต  d = ฝุ่น  t = เทปหยุด
-const GLI=[[[3,'l',1],[11,'s',3],[20,'c',2],[29,'r',3]],[[6,'c',1],[13,'d',4],[18,'l',2],[27,'s',4]],[[2,'s',2],[9,'l',1],[15,'t',3],[24,'c',3]],[[5,'r',3],[12,'c',2],[21,'d',5],[30,'l',2]],[[1,'c',1],[7,'l',2],[14,'s',2],[19,'r',4],[28,'t',4]]];
-let snd=false, out=null, K=null, files=null, step=0, nextT=0, dens=.45; const Ev=[]; // Ev = เหตุการณ์สำหรับวาด
-const prep=()=>files??=Promise.all([window.Tone||new Promise((a,b)=>{ const e=document.createElement('script'); e.src='tone.js?v=46'; e.onload=a; e.onerror=()=>b(Error('tone')); document.head.append(e); })]).catch(e=>{ files=null; throw e; });
-async function build(){ await prep(); const c=A.ctx, sr=c.sampleRate, B={}; if(Tone.getContext().rawContext!==c) Tone.setContext(c,true);
-  const mk=(d,f)=>{ const n=Math.ceil(d*sr), b=c.createBuffer(1,n,sr), x=b.getChannelData(0); for(let i=0;i<n;i++) x[i]=f(i/sr,i,n); return b; }, W=6.28318, noise=()=>Math.random()*2-1;
-  [1350,2700,4100,6300].forEach((f,i)=>B['c'+i]=mk(.012,t=>Math.cos(W*f*t)*Math.exp(-t*(520+i*260))));          // คลิก: เริ่มเต็มแอมพลิจูดทันที
-  B.imp=mk(.002,(t,i)=>i<2?1:i<4?-.7:0); B.tick=mk(.0035,()=>noise()); B.zap=mk(.03,t=>Math.sin(W*(180*t+7200*(1-Math.exp(-t*190))/190))*(1-t/.03));
-  B.gate=mk(.5,()=>noise()*.8); B.hum=mk(1,t=>{ let y=0; for(const [h,a] of [[1,1],[2,.35],[3,.5],[5,.3],[7,.22],[11,.13],[17,.09],[29,.05]]) y+=a*Math.sin(W*50*h*t); return y*.42; });
-  // นอยส์บดบิต: สุ่มค่าใหม่ช้ากว่าปกติแล้วค้างไว้ ยิ่งช้ายิ่งแตกเป็นเม็ด   สัญญาณ 1 บิต: ลำดับ 0/1 แบบชิปเก่า วนสั้นจนเป็นเสียงโลหะ
-  [900,2400,5200,9000].forEach((hz,i)=>{ let v=0,p=0; B['k'+i]=mk(.5,()=>{ p+=hz/sr; if(p>=1){ p-=1; v=Math.round(noise()*4)/4; } return v*.8; }); });
-  [[1800,31],[4200,63],[7600,127],[3000,15]].forEach(([hz,len],i)=>{ const q=Array.from({length:len},()=>Math.random()<.5?-1:1); B['l'+i]=mk(.5,t=>q[Math.floor(t*hz)%len]*.5); });
-  B.dust=mk(1.2,()=>Math.random()<.0011?noise()*1.6:Math.random()<.00012?(Math.random()<.5?-2:2):0); { let y=0; B.brown=mk(2,()=>{ y+=(noise()-y)*.02; return y*5; }); } let ph=0; B.stop=mk(.6,t=>{ ph+=Math.max(0,1-t/.55)**1.6*3400/sr; return ((Math.floor(ph)*7919)%13/6-1)*(1-t/.6)*.6; });
-  // พิกัดจริงของแต่ละอาคารเป็นเลขฐานสอง 20 บิต อ่านเป็นเสียงสองความถี่ในสองช่อง
-  const code=STOPS.map(s=>{ const b=(Math.round(s.at[0])<<10)|Math.round(s.at[1]); let ph=0; return mk(T16*2,t=>{ const k=Math.min(39,Math.floor(t/(T16*2)*40)), on=(b>>(k%20))&1; ph+=W*(on?(k>19?5200:2600):1300)/sr; return on||(k<20&&!(k%2))?Math.sin(ph):0; }); });
-  const G=(v,to)=>{ const g=new Tone.Gain(v); g.connect(to); return g; }, bus=new Tone.Gain(1); Tone.connect(bus,out);
-  const L=G(1,new Tone.Panner(-.92).connect(bus)), R=G(1,new Tone.Panner(.92).connect(bus)), C=G(1,bus), duck=G(1,bus);
-  const hiss=new Tone.Filter({type:'highpass',frequency:7800,rolloff:-24}).connect(C), body=new Tone.Filter({type:'bandpass',frequency:1900,Q:1.1}).connect(C);
-  const sub=new Tone.MembraneSynth({pitchDecay:.016,octaves:4.2,oscillator:{type:'sine'},envelope:{attack:.001,decay:.3,sustain:0,release:.05}}).connect(new Tone.Distortion({distortion:.09,wet:.5}).connect(G(1.05,C)));
-  // พื้นนอยส์: ตัวกรองกระโดดเป็นขั้นทุกช่อง เปิดปิดแบบตัดขอบ ซ้ายขวาไม่เหมือนกัน
-  const bed=[-1,1].map(q=>{ const g=new Tone.Gain(0).connect(new Tone.Panner(q*.85).connect(duck)), f=new Tone.Filter({type:'bandpass',frequency:2400,Q:2.2}).connect(g), n=new Tone.Noise(q<0?'white':'pink').connect(f); return {q,g,f,n}; }), low=G(1,new Tone.Filter(190,'lowpass').connect(duck));
-  // ฮัมต่ำสองข้างต่างกันไม่ถึงหนึ่งเฮิรตซ์ ระดับเสียงคงที่ และไซน์สูงบางเฉียบที่เปิดปิดแบบตัดขอบ
-  const hum=G(1,duck), dr=[-1,1].map(q=>({q,o:new Tone.Oscillator(55+q*.3,'sine').connect(G(.1,new Tone.Panner(q).connect(hum)))})), hg=new Tone.Gain(0).connect(bus), hi=new Tone.Oscillator(5274,'sine').connect(hg);
-  const play=(b,t,v,to,rate=1,d,off=0)=>{ const s=new Tone.ToneBufferSource({url:b,playbackRate:rate,fadeIn:0,fadeOut:0}).connect(to); s.start(t,off,d,v); };
-  return K={hum,B,code,L,R,C,duck,hiss,body,sub,bed,low,dr,hi,hg,play}; }
-const osc=()=>[...K.dr.map(d=>d.o),...K.bed.map(d=>d.n),K.hi];
-async function start(){ A.arm(); A.hush(); if(!out){ out=A.ctx.createGain(); out.gain.value=0; out.connect(A.fx); } snd=true; label(); try{ if(!K) await build(); }catch{ snd=false; label(); $('#chint').textContent='โหลดเสียงไม่สำเร็จ ลองกดเปิดเสียงอีกครั้ง'; return; } if(!snd) return;
-  out.gain.cancelScheduledValues(0); out.gain.setTargetAtTime(.8,A.ctx.currentTime,.02); nextT=0; for(const o of osc()) if(o.state!=='started') o.start(); label(); }
-function stop(){ if(!snd) return; snd=false; out.gain.cancelScheduledValues(0); out.gain.setTargetAtTime(0,A.ctx.currentTime,.02); setTimeout(()=>{ if(!snd&&K) for(const o of osc()) o.stop(); },200); label(); }
-function beat(n,t,ms){ const i=near, k=n&15, k32=n&31, bar=n>>4, on=snd&&K, ev=(type,v,p,d=0)=>Ev.push({ms:ms+d*1000,type,v,p,i}), hole=(n&63)>=56&&(n&63)<60, {B,L,R,C,play}=K||{}; // hole = ช่องเงียบสี่ช่องทุกสี่ห้อง
-  if(!hole){
-    if(KICK[i%6][k]==='x'){ if(on){ K.sub.triggerAttackRelease(k===0?46:52,.2,t,k?.7:1); play(B.imp,t,.5,C); const g=K.duck.gain; g.cancelScheduledValues(t); g.setValueAtTime(.12,t); g.linearRampToValueAtTime(1,t+T16*1.7); } ev('sub',1,0); }
-    if(SNR[i%4][k]==='x'){ if(on){ play(B.gate,t,.62,K.body,1,.034,Math.random()*.4); play(B.c1,t,.5,C); play(B.gate,t,.16,K.hiss,1,.07,.1); } ev('noise',.6,0); }
-    const hits=5+(i*3)%5+Math.round(dens*4); if((n*hits)%16<hits){ const q=(i*7+n*5)%4, l=(n*3+i)&1; if(on) play(B['c'+q],t,[.5,.42,.36,.3][q]*(k%4?.75:1),l?L:R,1+((i+(n>>2))%3)*.12); ev('click',.25+q*.24,l?-.85:.85); }
-    if((k&1)&&rnd(i*31+k)<.25+dens*.65&&on) play(B.gate,t,.2,K.hiss,1,k%4===3?.022:.008,rnd(n)*.4);
-    if(k32===15||(dens>.6&&k32===30)){ const m=dens>.6?8:6; for(let q=0;q<m;q++){ const d=q*T16*2/m; if(on) play(q%3?B.tick:B.c3,t+d,.16+.34*q/m,q&1?L:R); ev('bit',q/m,q&1?1:-1,d); } } // รัวแบบแผ่นซีดีสะดุด
-    if(k===(i%3)*3+6&&bar%2){ if(on){ play(B.hum,t,.24,K.duck,1,T16*(1+i%3)); play(B.zap,t,.3,i&1?L:R); } ev('noise',.9,0); }
-  }
-  for(const [at,g,len] of GLI[(i+(n>>6))%5]) if(at===k32&&!hole){ const d=len*T16, S=(n>>5)&1?L:R, S2=S===L?R:L, w=(i+at)%4; if(on){
-      if(g==='s'){ const m=len*4; for(let q=0;q<m;q++) play(B[q&1?'k'+w:'gate'],t+q*T16/4,q&1?.44:.48,q&1?S:S2,1,.011,.02+w*.03); }                                    // สะดุดซ้ำช่วงเดิมทุก 1/64
-      if(g==='r'){ let u=0, z=T16*.75; while(u<d&&z>.004){ play(B['l'+w],t+u,.46,S,1+u*3,Math.min(z*.5,.03)); u+=z; z*=.8; } }                                  // เร่งจนกลายเป็นเสียง
-      if(g==='c') for(let q=0;q<len*2;q++) play(B['k'+((w+q)%4)],t+q*T16/2,.55-.04*q,q&1?S:C,[1,2,.5,1.5][(q+i)&3],T16/2*[.9,.35,.6,.2][(q+w)&3]);
-      if(g==='l'){ play(B['l'+w],t,.4,S,1,d*.45); play(B['l'+((w+1)%4)],t+d*.5,.36,S2,1.5,d*.3); }
-      if(g==='d') play(B.dust,t,1.1,C,1,d); if(g==='t') play(B.stop,t,.55,S,.6/d,Math.min(.6,d*(.6/d))); } ev('tone',.4+.1*w,0); for(let q=0;q<len*2;q++) ev('bit',((q*5+w)%8)/8,q&1?1:-1,q*T16/2); }
-  if(on&&(k&1)===0){ const h=q=>rnd(i*41+(n>>1)%32*7+q), open=!hole&&h(3)<.34+dens*.4; K.bed.forEach((b,z)=>{ b.f.frequency.setValueAtTime([700,1300,2600,5200,9000][Math.floor(h(z)*5)],t); b.g.gain.setValueAtTime(open&&h(z+5)<.72?.24+.34*h(z+9):0,t); b.g.gain.setValueAtTime(0,t+T16*(h(z+2)<.5?.5:1.9)); }); }
-  if(on&&k===0) play(B.brown,t,hole?0:.24,K.low,1,T16*(6+i%5));
-  if((n&63)===60||burst>0){ if((n&63)===60||burst===8||burst===4){ if(on) play(K.code[i],t,.17,(n&2)?L:R); for(let q=0;q<6;q++) ev('bit',q/6,q&1?1:-1,q*T16/3); } if(burst>0) burst--; }
-  if(on){ if(k===0)K.hi.frequency.setValueAtTime(bar&2?6100:5200,t); if(k%4===0) K.hum.gain.setValueAtTime(rnd(i*17+(n>>2)%16)>.42?1:0,t); if(k%4===0) K.hg.gain.setValueAtTime(hole||rnd(i*13+(n>>2)%8)>.55?.011:0,t); }
-}
+// ---- เสียง: คลิก ไซน์ นอยส์ บนตาราง 16 ช่อง รูปแบบเปลี่ยนตามอาคารที่อยู่ใกล้
+const T16=.118, MOT=[220,293.66,329.63,440]; let snd=false, out=null, dr=null, nb=null, nextT=0, step=0, dens=.45; const Ev=[]; // Ev = เหตุการณ์สำหรับวาด
+function start(){ A.arm(); A.hush(); const c=A.ctx; if(!out){ out=c.createGain(); out.gain.value=0; out.connect(A.fx); nb=c.createBuffer(1,c.sampleRate,c.sampleRate); const d=nb.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+    dr=[-1,1].map(s=>{ const o=c.createOscillator(),g=c.createGain(),p=pan(s*.9); g.gain.value=.035; o.frequency.value=110; o.connect(g); g.connect(p); p.connect(out); o.start(); return {o,s}; }); }
+  out.gain.cancelScheduledValues(0); out.gain.setTargetAtTime(.6,c.currentTime,.03); snd=true; nextT=0; label(); }
+function stop(){ if(!snd) return; snd=false; out.gain.cancelScheduledValues(0); out.gain.setTargetAtTime(0,A.ctx.currentTime,.03); label(); }
+function pan(v){ const c=A.ctx, p=c.createStereoPanner?c.createStereoPanner():c.createGain(); if(p.pan) p.pan.value=v; return p; }
+function sine(t,f,d,g,p,f2){ const c=A.ctx,o=c.createOscillator(),e=c.createGain(),q=pan(p); o.frequency.setValueAtTime(f,t); if(f2) o.frequency.exponentialRampToValueAtTime(f2,t+d); e.gain.setValueAtTime(0,t); e.gain.linearRampToValueAtTime(g,t+.0015); e.gain.setValueAtTime(g,t+d*.6); e.gain.linearRampToValueAtTime(0,t+d); o.connect(e); e.connect(q); q.connect(out); o.start(t); o.stop(t+d+.01); }
+function noise(t,d,g,f,p){ const c=A.ctx,s=c.createBufferSource(),h=c.createBiquadFilter(),e=c.createGain(),q=pan(p); s.buffer=nb; h.type='highpass'; h.frequency.value=f; e.gain.setValueAtTime(g,t); e.gain.setValueAtTime(g,t+d*.8); e.gain.linearRampToValueAtTime(0,t+d); s.connect(h); h.connect(e); e.connect(q); q.connect(out); s.start(t,Math.random()*.8,d+.01); }
+function beat(n,t,ms){ const i=near, k=n&15, s=STOPS[i], rt=s.room.rt, hits=3+(i*5)%6+Math.round(dens*5), ev=(type,v,p)=>Ev.push({ms:ms,type,v,p,i});
+  if((n*hits)%16<hits){ const f=1800+(i*733+((n*7)&3)*910)%4600, p=n&1?.85:-.85; if(snd) sine(t,f,.0035+.004*(k%3),.34,p); ev('click',f/6400,p); }
+  if(k===0||k===(i%2?10:7)||(k===14&&i%3===0)){ if(snd){ sine(t,54,.13,.5,0,46); sine(t,162,.05,.2,0,92); } ev('sub',1,0); }
+  if(k%8===4||(dens>.55&&k%8===7)){ const f=MOT[(n>>2)&3]*(i&1?4:8)*(dens>.8?2:1), d=.035+Math.min(.3,rt*.075); if(snd) sine(t,Math.min(f,5200),d,.13,k<8?-.6:.6); ev('tone',f/5200,k<8?-.6:.6); }
+  if(k===8||(k===13&&(n>>4)%2)){ const d=.01+.05*rnd(i+k); if(snd) noise(t,d,.2,5200-i*260,k===8?.4:-.4); ev('noise',d*18,0); }
+  if((n&63)>=60||burst>0){ const b=(Math.round(s.at[0])<<10)|Math.round(s.at[1]); for(let q=0;q<4;q++) if((b>>((q+k*4)%20))&1){ const tt=t+q*T16/4; if(snd) sine(tt,q&1?3300:6100,.0025,.2,q&1?1:-1); Ev.push({ms:ms+q*T16*250,type:'bit',v:q/4,p:q&1?1:-1,i}); } if(burst>0) burst--; }
+  if(snd&&k===0){ const f=MOT[(n>>4)&3]/2*(i%3===2?1.5:1); dr.forEach(o=>o.o.frequency.setTargetAtTime(f+o.s*(.35+i*.12),t,.02)); } }
 let near=0, burst=0, clock=0; function sched(now){ const c=snd?A.ctx.currentTime:0; if(snd){ if(nextT<c) nextT=c+.03; while(nextT<c+.12){ beat(step++,nextT,now+(nextT-c)*1000); nextT+=T16; } } else { if(clock<now-300) clock=now; while(clock<now+60){ beat(step++,0,clock); clock+=T16*1000; } } }
 
 // ---- วาด
@@ -106,12 +68,12 @@ function tick(now){ raf=requestAnimationFrame(tick); const dt=Math.min(.05,(now-
   // แถบข้อมูล: พิกัดจริงของจุดนี้เป็นเลขฐานสอง ไหลตามจังหวะ
   { const y=sc.y+sc.h+8, n=Math.round(sc.w/6), s=STOPS[near], b=(Math.round(s.at[0])<<10)|Math.round(s.at[1]); x.fillStyle=bone(.8); for(let q=0;q<n;q++) if((b>>((q+(calm?0:step))%20))&1) x.fillRect(sc.x+q*sc.w/n,y,sc.w/n*(q%3?.45:.9),6); } }
 
-const label=()=>{ $('#csnd').setAttribute('aria-pressed',snd); $('#csnd span').textContent=snd?'ปิดเสียง':'เปิดเสียง'; $('#chint').textContent=snd&&!K?'กำลังโหลดเสียง':snd?'ลากซ้ายขวาเพื่อเดิน ขึ้นลงเพื่อเปลี่ยนจังหวะ':'แตะหรือลากบนภาพ เพื่อเล่นเสียงของเมือง'; };
+const label=()=>{ $('#csnd').setAttribute('aria-pressed',snd); $('#csnd span').textContent=snd?'ปิดเสียง':'เปิดเสียง'; $('#chint').textContent=snd?'ลากซ้ายขวาเพื่อเดิน ขึ้นลงเพื่อเปลี่ยนจังหวะ':'แตะหรือลากบนภาพ เพื่อเล่นเสียงของเมือง'; };
 const info=()=>{ const s=STOPS[near]; $('#cnum').textContent=s.n==='★'?'★':String(s.n).padStart(2,'0'); $('#cname').textContent=s.short; $('#cdat').textContent=`${Math.round(at[near]*L*M_PER_PX)} ม.  สะท้อน ${s.room.rt.toFixed(1)} วิ`; D.setAttribute('data-n',near); };
 const move=e=>{ touch=performance.now(); const X=e.clientX,Y=e.clientY; if(Y>sc.y-24){ u=clamp((X-sc.x)/sc.w); dens=clamp(1-(Y-sc.y)/sc.h); } else { let b=null,bd=1e9; for(let k=0;k<=200;k++){ const p=proj(...walk(k/200)), d=hyp(p[0]-X,p[1]-Y)+Math.abs(k/200-u)*40; if(d<bd){ bd=d; b=k/200; } } STOPS.forEach((s,k)=>{ const q=pos[k]||layout()[k], inn=Math.abs(q.x-X)<q.w/2+3&&Math.abs(q.y-Y)<q.h/2+3, d=inn?-10:hyp(q.x-X,q.y-Y); if(d<bd+(inn?0:4)){ bd=d; b=at[k]; } }); if(b!==null) u=b; dens=clamp(.25+.6*(1-Y/H)); } };
 cv.addEventListener('pointerdown',e=>{ hold=true; cv.setPointerCapture(e.pointerId); if(!snd) start(); burst=8; move(e); }); cv.addEventListener('pointermove',e=>{ if(hold) move(e); }); for(const k of ['pointerup','pointercancel']) cv.addEventListener(k,()=>{ hold=false; touch=performance.now(); if(snd) A.arm(); }); // iPhone ยอมเปิดเสียงตอนปล่อยนิ้ว
 $('#csnd').onclick=()=>snd?stop():start(); cv.addEventListener('keydown',e=>{ const d={ArrowRight:1,ArrowLeft:-1}[e.key]; if(!d) return; e.preventDefault(); u=at[(near+d+N)%N]; touch=performance.now(); }); document.addEventListener('visibilitychange',()=>{ if(document.hidden) stop(); }); addEventListener('pagehide',stop);
-function show(){ if(D.open) return; quiet(); D.showModal(); D.scrollTop=0; W=0; layKey=''; pos.fill(null); u=0; near=0; info(); label(); last=performance.now(); raf=requestAnimationFrame(tick); $('#cvh').focus({preventScroll:true}); setTimeout(()=>prep().catch(()=>{}),700); }
+function show(){ if(D.open) return; quiet(); D.showModal(); D.scrollTop=0; W=0; layKey=''; pos.fill(null); u=0; near=0; info(); label(); last=performance.now(); raf=requestAnimationFrame(tick); $('#cvh').focus({preventScroll:true}); }
 function hide(){ if(!D.open) return; stop(); TURN('pad',false,()=>{ cancelAnimationFrame(raf); D.close(); }); }
 $('#coverin').onclick=()=>{ A.arm(); hide(); }; D.addEventListener('cancel',e=>{ e.preventDefault(); hide(); });
 return {show,hide,layout}; }
