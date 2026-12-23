@@ -54,7 +54,7 @@ const k=c.createDynamicsCompressor(), up=c.createGain(), lim=c.createDynamicsCom
   // เพลงเริ่มพร้อมเสียงเครื่องบิน: ต้นไฟล์เป็นเสียงแผ่นเบา ๆ ราว 5 วินาที ดนตรีจึงขึ้นพอดีตอนเครื่องบินลับไป
   song(s){ const c=this.ctx,p=this.shot.all,g=c.createGain(),b=c.createBufferSource(); b.buffer=s.evBuf; g.gain.value=.68; b.connect(g); g.connect(this.fx); b.start(); this.shot={all:{gain:{setTargetAtTime(...a){ p.gain.setTargetAtTime(...a); g.gain.setTargetAtTime(...a); }},disconnect(){ try{ b.stop(); }catch{} g.disconnect(); p.disconnect(); }}}; }
   cut(){ clearTimeout(this.ht); this.hush(); this.release(); }
-  sfx(s){ clearTimeout(this.ht); this.hold(); const n=s.evBuf?s.evBuf.duration:s.radar?s.radar.turn*s.radar.turns+3.5:{rain:4.2,plane:5.6,stone:4.2,gong:5.2,bell:6.4,light:4.4}[s.sfx]||3.6; this.ht=setTimeout(()=>this.cut(),n*1000); this.sound(s); if(s.evBuf) this.song(s); return s.evBuf||s.radar?n:0; }
+  sfx(s){ clearTimeout(this.ht); this.hold(); const n=s.evBuf?s.evBuf.duration:s.radar?s.radar.turn*s.radar.turns+3.5:s.scan?s.scan.len+3:{rain:4.2,plane:5.6,stone:4.2,gong:5.2,bell:6.4,light:4.4}[s.sfx]||3.6; this.ht=setTimeout(()=>this.cut(),n*1000); this.sound(s); if(s.evBuf) this.song(s); return s.evBuf||s.radar||s.scan?n:0; }
   // โรงสีแดงอ่านตัวเองเป็นเพลง: เสียงเครื่องจักรทุ้มคลอ + โน้ตจากจุดบนอาคาร (radarScore)
   radar(s){ const o=this.room(s,.8),c=this.ctx,t0=c.currentTime+.03,r=s.radar,end=r.turn*r.turns,src=[],p=this.shot.all;
     const env=(g,t,v,a,d)=>{ g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(v,t+a); g.gain.exponentialRampToValueAtTime(.0003,t+a+d); }, osc=(to,type,f,t,v,a,d)=>{ const q=c.createOscillator(),g=c.createGain(); q.type=type; q.frequency.value=f; env(g,t,v,a,d); q.connect(g); g.connect(to); q.start(t); q.stop(t+a+d+.05); src.push(q); };
@@ -67,9 +67,17 @@ const k=c.createDynamicsCompressor(), up=c.createGain(), lim=c.createDynamicsCom
       if(k) osc(to,'sine',q.f*2,t+.5,v*.3,.01,1.3); }
     for(const f of [73.42,110,146.83,220,369.99]) osc(o,'triangle',f,t0+end-.1,.16,.5,2.9); // คอร์ดปิดเมื่อครบรอบ
     this.shot={all:{gain:p.gain,disconnect(){ src.forEach(q=>{ try{ q.stop(); }catch{} }); p.disconnect(); }}}; }
-  sound(s){ if(s.radar) return this.radar(s); const o=this.room(s,.8),t=this.ctx.currentTime+.03,T=(...a)=>this.tone(o,...a),N=(...a)=>this.noise(o,...a),R=Math.random; ({
+  // ฝนที่ห้องสมุด: ปูเสียงฝนเบา ๆ ไว้ แล้วรอ drop() จากภาพ หยดน้ำแตะเส้นเมื่อไรจึงดังเมื่อนั้น
+  rainbed(s){ const o=this.room(s,.8),c=this.ctx,t=c.currentTime+.03,n=s.scan.len,p=this.shot.all,G=v=>{ const g=c.createGain(); g.gain.value=v; return g; };
+    const b=c.createBuffer(2,c.sampleRate*4,c.sampleRate); for(let h=0;h<2;h++){ const x=b.getChannelData(h); let y=0; for(let i=0;i<x.length;i++){ const w=Math.random()*2-1; y+=.12*(w-y); x[i]=y*1.6+w*.16; } }
+    const r=c.createBufferSource(),hp=c.createBiquadFilter(),e=G(0); r.buffer=b; r.loop=true; hp.type='highpass'; hp.frequency.value=420; e.gain.setValueAtTime(0,t); e.gain.linearRampToValueAtTime(.085,t+4); e.gain.setValueAtTime(.085,t+n-4); e.gain.linearRampToValueAtTime(0,t+n+2.5); r.connect(hp); hp.connect(e); e.connect(p); r.start(t); r.stop(t+n+2.6);
+    const i=G(1),d=c.createDelay(1),fb=G(.38),lp=c.createBiquadFilter(),w=G(.34); d.delayTime.value=.37; lp.type='lowpass'; lp.frequency.value=1900; i.connect(o); i.connect(d); d.connect(lp); lp.connect(fb); fb.connect(d); lp.connect(w); w.connect(o); // เสียงแก้วสะท้อนซ้อนตัวเองจาง ๆ
+    const me=this.shot={all:{gain:p.gain,disconnect(){ try{ r.stop(); }catch{} fb.disconnect(); p.disconnect(); }}}; this.glass={me,i}; }
+  // หนึ่งหยด = แก้วหนึ่งใบ: ไซน์คู่แปดล่างให้ความอุ่น ไซน์หลักให้ทำนอง ฮาร์มอนิกบนจาง ๆ ให้ความใส
+  drop(f,v,x){ const g=this.glass,c=this.ctx; if(!g||this.shot!==g.me) return; const t=c.currentTime+.005,to=c.createStereoPanner?c.createStereoPanner():c.createGain(); if(to.pan) to.pan.value=Math.max(-.75,Math.min(.75,x)); to.connect(g.i);
+    for(const [h,a,at,d] of [[.5,.2,.03,2.3],[1,.24,.018,1.9],[2,.02,.01,1],[4,.022,.003,.35]]){ const q=c.createOscillator(),e=c.createGain(); q.frequency.value=f*h*(1+(Math.random()-.5)*.0016); e.gain.setValueAtTime(0,t); e.gain.linearRampToValueAtTime(a*v,t+at); e.gain.exponentialRampToValueAtTime(.0003,t+at+d); q.connect(e); e.connect(to); q.start(t); q.stop(t+at+d+.03); if(h===.5) q.onended=()=>to.disconnect(); } }
+  sound(s){ if(s.radar) return this.radar(s); if(s.scan) return this.rainbed(s); const o=this.room(s,.8),t=this.ctx.currentTime+.03,T=(...a)=>this.tone(o,...a),N=(...a)=>this.noise(o,...a),R=Math.random; ({
     gate(){ N(t,1.5,.5,300,4,520); T(t,92,1.4,.16,'sawtooth',128); T(t+1.45,62,.5,.7); N(t+1.45,.2,.6,240); },
-    rain(){ for(let i=0;i<110;i++) T(t+R()*3.4,800+R()*2200,.05,.03+R()*.12); N(t,3.6,.35,4200,.5); },
     plane(){ for(const f of [82,85,88]) T(t,f,5,.13,'sawtooth',f*.86); N(t,5,.3,260,.8,170); },
     steam(){ N(t,2.2,.7,3200,.6,900); T(t+.3,196,1.8,.12,'triangle'); T(t+.3,293.66,1.8,.1,'triangle'); },
     roar(){ T(t,130,2.2,.3,'sawtooth',55); N(t,2.4,.8,520,1.2,170); T(t,65,2.4,.5); },
