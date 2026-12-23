@@ -3,18 +3,21 @@
 (() => {
 const T = THREE;
 // 'วัสดุ#สี'
-const C = {plaster:'plaster#d8cdb9', white:'plaster#ebe6db', red:'plaster#96201c', deep:'plain#5e1217', tile:'tile#8a5140', tile2:'tile#6f4032', wood:'wood#6f5544', dark:'glass#1a1a1a', teal:'wood#4f6a62', lake:'water#2c4443',
-  gold:'gold#d6a13a', brick:'brick#96604b', stone:'stone#b9b2a4', grey:'metal#6d6d6b', green:'leaf#5c7440', cream:'plaster#d9c8a2', ochre:'plaster#b99255', shade:'stone#c2c0bb', cloth:'plain#c9271f', lantern:'lantern#e02a1c', fig:'plain#1d1d1f', bronze:'bronze#8a6a34'};
+const C = {plaster:'plaster#ebe6d6', white:'plaster#f6f2e6', red:'plaster#a42a2c', deep:'plain#6d1d22', tile:'tile#a83238', tile2:'tile#8d272d', wood:'wood#7a5a38', dark:'glass#40332b', teal:'wood#3c5a7d', lake:'water#35597f',
+  gold:'gold#e0a63c', brick:'brick#b8623a', stone:'stone#d9cdb2', grey:'metal#9a9b97', green:'leaf#8a9464', cream:'plaster#e6d9b8', ochre:'plaster#cda565', shade:'stone#e3dac6', cloth:'plain#c0272d', lantern:'lantern#c9302c', fig:'plain#2b2422', bronze:'bronze#8c6a38'};
+// ชุดสีงานกระดาษ: ทราย งาช้าง แดงอิฐ กรมท่า พลัม น้ำตาล ส้มดินเผา (สีเฉพาะจุดในแต่ละฉากถูกจับคู่เข้าชุดนี้)
+const PAL={'54392a':'6d5030','2c2316':'5b4526','d4c6a6':'e6d9b8','8b4529':'b8623a','94755a':'a98757','6b1a18':'8d272d','566b62':'3c5a7d','46554a':'3c5a7d','2f5a50':'3c5a7d','27514a':'33507a','9a2420':'a42a2c','96211d':'a42a2c','8f1a19':'98262a','8e1512':'8d272d','8d8a86':'b9b4a6','5f100e':'6d1d22',
+ '7d5a41':'7a5a38','7c6048':'8a6a42','6a4a35':'6d5030','4a1a16':'6d1d22','3b6078':'3c5a7d','1a2c2d':'2d4d72','e2ded4':'f1ecdf','cdbd9b':'e0d2ae','bda173':'cda565','a9b8ab':'ebe6d6','8fa6ac':'7f9ab5','7c2a22':'98262a','a39a8c':'cfc2a4','3c4a49':'33507a','26302f':'40332b','777777':'8a9bb0','5a7040':'8a9464','4b6237':'788455','6d8048':'9ca573','66734f':'8a9464','b24a56':'9c3c5c','565c58':'6b6d6c'};
 const HN = 64;
 const U = {hist:{value:new Float32Array(HN)}, cut:{value:0}, amb:{value:1}, dim:{value:1}, swp:{value:new T.Vector4()}, hit:{value:new T.Vector4()}};
 const TEX={}, L=typeof document!=='undefined'?new T.TextureLoader():null;
 function tex(n,t){ const k=n+'_'+t; if(TEX[k]) return TEX[k]; const x=TEX[k]=L.load('tex/'+k+'.webp'); x.wrapS=x.wrapT=T.RepeatWrapping; x.anisotropy=4; if(t==='a') x.encoding=T.sRGBEncoding; return x; }
 const K={ // ขนาดลายซ้ำ(หน่วยโมเดล), ลายที่ใช้, ค่าวัสดุ
- plaster:[2.4,'plaster',{normalScale:.7}], brick:[.8,'brick',{normalScale:1}], wood:[.85,'wood',{normalScale:.9}], tile:[.95,'tile',{normalScale:1.1}], zinc:[1.1,'zinc',{normalScale:.8,metalness:.12}], stone:[1.5,'stone',{normalScale:.7}],
- leaf:[.8,'leaf',{normalScale:1.4}], plain:[.7,'plain',{normalScale:.5}], glass:[1,null,{roughness:.07,metalness:.0,envMapIntensity:1.5}], metal:[1,'plain',{metalness:.7,normalScale:.3,rough:.5}], gold:[.6,'plain',{metalness:1,normalScale:.5,rough:.42}],
- bronze:[.7,'plaster',{metalness:.85,normalScale:.8,rough:.5}], water:[1.6,'leaf',{metalness:0,normalScale:.16,rough:.08,nomap:1}], lantern:[.4,null,{roughness:.6,emissive:'#b31608',emissiveIntensity:.35}]};
+ plaster:[2.4,null,{roughness:.96}], brick:[.8,null,{roughness:.96}], wood:[.85,null,{roughness:.92}], tile:[.95,null,{roughness:.9}], zinc:[1.1,null,{roughness:.85}], stone:[1.5,null,{roughness:.97}],
+ leaf:[.8,null,{roughness:.97}], plain:[.7,null,{roughness:.93}], glass:[1,null,{roughness:.55}], metal:[1,null,{roughness:.7}], gold:[.6,null,{roughness:.55}],
+ bronze:[.7,null,{roughness:.6}], water:[1.6,null,{roughness:.35}], lantern:[.4,null,{roughness:.8,emissive:'#b31608',emissiveIntensity:.18}]};
 // เสียงเดินทางบนผิวอาคารเป็นแสงอุ่นจากต้นเสียง: คิดเป็นแสงที่ตกบนวัสดุ (ลายผิว มุมผนัง และเงาซอกยังอยู่) ไม่ทาสีทับ จุดไกลสว่างทีหลัง
-function mat(kind,src,base,wave){ const [,t,o]=K[kind], m=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,shadowSide:T.DoubleSide,roughness:o.rough??o.roughness??1,metalness:o.metalness??0,envMapIntensity:o.envMapIntensity??1});
+function mat(kind,src,base,wave){ const [,t,o]=K[kind], m=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,shadowSide:T.DoubleSide,roughness:o.rough??o.roughness??1,metalness:o.metalness??0,envMapIntensity:o.envMapIntensity??.72});
   if(o.emissive){ m.emissive.set(o.emissive); m.emissiveIntensity=o.emissiveIntensity; }
   if(t&&L){ if(!o.nomap) m.map=tex(t,'a'); m.normalMap=tex(t,'n'); m.normalScale.setScalar(o.normalScale); if(o.rough===undefined) m.roughnessMap=tex(t,'r'); }
   m.onBeforeCompile=s=>{ Object.assign(s.uniforms,{hist:U.hist,cut:U.cut,amb:U.amb,dim:U.dim,swp:U.swp,hit:U.hit,src:{value:src},base:{value:base?1:0},wave:{value:new T.Color(wave)}});
@@ -23,11 +26,11 @@ function mat(kind,src,base,wave){ const [,t,o]=K[kind], m=new T.MeshStandardMate
       .replace('void main() {','void main() {\nif(base*cut>.5&&(vL.y<.006||vL.y<.12&&(abs(vL.x)>3.24||abs(vL.z)>2.74))) discard;')
       .replace('#include <aomap_fragment>',`reflectedLight.indirectDiffuse*=vAO*vAO; reflectedLight.indirectSpecular*=vAO*vAO; reflectedLight.directDiffuse*=mix(1.,vAO,.45);
  { float wd=distance(vL,src)/7.*${HN-1}.; if(wd<${HN-1}.){ int wi=int(wd); float wa=mix(hist[wi],hist[wi+1],fract(wd)), fall=1.-wd/${HN}.; vec3 fn=normalize(cross(dFdx(vL),dFdy(vL)));
-   float hitk=.3+.7*max(0.,dot(fn,normalize(src-vL+vec3(0.,.35,0.)))); reflectedLight.directDiffuse+=diffuseColor.rgb*wave*(wa*fall*hitk*vAO); } }
+   float hitk=.3+.7*max(0.,dot(fn,normalize(src-vL+vec3(0.,.35,0.)))); reflectedLight.directDiffuse+=diffuseColor.rgb*wave*(wa*fall*hitk*vAO*.42); } }
  if(dim<.999){ reflectedLight.directDiffuse*=dim; reflectedLight.directSpecular*=dim; reflectedLight.indirectDiffuse*=dim; reflectedLight.indirectSpecular*=dim; }
  if(swp.w>.001){ vec2 q=vL.xy-swp.xy; float a=atan(q.y,q.x)-swp.z, b=mod(a,6.28318), l=length(q), face=.3+.7*max(0.,normalize(cross(dFdx(vL),dFdy(vL))).z);
    float ray=cos(a)>0.?1.-smoothstep(.012,.05,abs(l*sin(a))):0.; vec3 e=vL-hit.xyz;
-   reflectedLight.directDiffuse+=(diffuseColor.rgb+.03)*vAO*swp.w*(vec3(1.,.86,.68)*face*(exp(-b*1.7)*3.6+ray*10.)+vec3(1.,.5,.18)*hit.w*7./(1.+14.*dot(e,e))); }`)
+   reflectedLight.directDiffuse+=(diffuseColor.rgb+.03)*vAO*swp.w*.5*(vec3(1.,.86,.68)*face*(exp(-b*1.7)*3.6+ray*10.)+vec3(1.,.5,.18)*hit.w*7./(1.+14.*dot(e,e))); }`)
       .replace('#include <dithering_fragment>','#include <dithering_fragment>\ngl_FragColor.rgb*=amb;'); };
   m.customProgramCacheKey=()=>'echo'; return m; }
 
@@ -35,7 +38,7 @@ class B {
   constructor(){ this.k={}; }
   get(k){ return this.k[k]??={p:[],n:[],c:[],u:[]}; }
   // smooth: ใช้ normal ของรูปทรงเดิม / uv: ใช้ uv ที่ให้มา ไม่งั้นฉายลายตามแกนของชิ้นงาน
-  add(g,col,x=0,y=0,z=0,ry=0,rx=0,rz=0,smooth=0,uv=0){ let [kind,hex]=col.split('#'); kind=K[kind]?kind:'plain'; const S=K[kind][0], o=this.get(kind), q=g.index?g.toNonIndexed():g; if(!smooth) q.computeVertexNormals();
+  add(g,col,x=0,y=0,z=0,ry=0,rx=0,rz=0,smooth=0,uv=0){ let [kind,hex]=col.split('#'); hex=PAL[hex]||hex; kind=K[kind]?kind:'plain'; const S=K[kind][0], o=this.get(kind), q=g.index?g.toNonIndexed():g; if(!smooth) q.computeVertexNormals();
     const P=q.attributes.position, N=q.attributes.normal, W=q.attributes.uv, M=new T.Matrix4().compose(new T.Vector3(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz,'YXZ')),new T.Vector3(1,1,1)), R=new T.Matrix3().getNormalMatrix(M);
     const c=new T.Color('#'+hex).convertSRGBToLinear(), a=[0,1,2].map(()=>[new T.Vector3(),new T.Vector3(),new T.Vector2()]), off=(x*3.17+z*1.73+y*.61)%1;
     const emit=(A,B_,D,d)=>{ if(d<5){ const l=[A[0].distanceTo(B_[0]),B_[0].distanceTo(D[0]),D[0].distanceTo(A[0])], m=Math.max(...l); if(m>.42){ const i=l.indexOf(m), V=[A,B_,D], s=V[i], e=V[(i+1)%3], f=V[(i+2)%3], h=[s[0].clone().lerp(e[0],.5),s[1].clone().lerp(e[1],.5).normalize(),s[2].clone().lerp(e[2],.5)]; emit(s,h,f,d+1); emit(h,e,f,d+1); return; } }
@@ -201,9 +204,9 @@ const S={
 };
 
 // แสงและฉากหลังร่วม
-function light(scene,r,{size=2048}={}){ r.outputEncoding=T.sRGBEncoding; r.toneMapping=T.ACESFilmicToneMapping; r.toneMappingExposure=.98; r.shadowMap.enabled=true; r.shadowMap.type=T.PCFSoftShadowMap;
+function light(scene,r,{size=2048}={}){ r.outputEncoding=T.sRGBEncoding; r.toneMapping=T.LinearToneMapping; r.toneMappingExposure=1; r.shadowMap.enabled=true; r.shadowMap.type=T.PCFSoftShadowMap;
   if(!r.userEnv){ const e=new T.Scene(), sky=new T.Mesh(new T.SphereGeometry(20,32,16),new T.ShaderMaterial({side:T.BackSide,vertexShader:'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 p;void main(){float h=p.y;vec3 c=mix(vec3(.95,.95,.96),vec3(.42,.55,.78),smoothstep(0.,.75,h));c=mix(vec3(.36,.33,.30),c,smoothstep(-.08,.04,h));float s=max(0.,dot(p,normalize(vec3(-.6,.75,.62))));c+=vec3(9.,7.6,5.6)*pow(s,260.)+vec3(.9,.75,.55)*pow(s,10.);gl_FragColor=vec4(c,1.);}'})); e.add(sky); const pm=new T.PMREMGenerator(r); r.userEnv=pm.fromScene(e,.015).texture; }
-  scene.environment=r.userEnv; const s=new T.DirectionalLight('#fff0db',3.1); s.position.set(-5.4,8.2,6.4); s.castShadow=true; s.shadow.mapSize.set(size,size); Object.assign(s.shadow.camera,{left:-4.8,right:4.8,top:4.8,bottom:-4.8,near:1,far:26}); s.shadow.bias=-.0006; s.shadow.normalBias=.012; s.shadow.radius=3; return s; }
+  scene.environment=r.userEnv; const s=new T.DirectionalLight('#fff1dc',.98); s.position.set(-5.4,8.2,6.4); s.castShadow=true; s.shadow.mapSize.set(size,size); Object.assign(s.shadow.camera,{left:-4.8,right:4.8,top:4.8,bottom:-4.8,near:1,far:26}); s.shadow.bias=-.0006; s.shadow.normalBias=.012; s.shadow.radius=5; return s; }
 function loadAO(k,m){ return fetch('ao/'+k+'.bin').then(r=>r.ok?r.arrayBuffer():0).then(b=>{ if(!b) return; const a=new Uint8Array(b); let o=0; const base=m.group.children.find(g=>g.userData.base); if(!base||base.children.reduce((s,c)=>s+c.geometry.attributes.ao.count,0)!==a.length) return; for(const c of base.children){ const t=c.geometry.attributes.ao; t.array.set(a.subarray(o,o+t.count)); t.needsUpdate=true; o+=t.count; } }).catch(()=>{}); }
 const X={}; for(const k in S) X[k]=()=>S[k]();
 window.SCENES=X; window.SCENE_U=U; window.HIST_N=HN; window.sceneLight=light; window.sceneAO=loadAO;

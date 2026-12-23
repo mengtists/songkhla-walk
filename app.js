@@ -19,14 +19,11 @@ $$('[data-total]').forEach(e=>e.textContent=(total/1000).toFixed(1)); $$('[data-
 
 // ---------- แผนที่
 const line=l=>'M'+l.map(p=>P(...p)).join('L'), NS='http://www.w3.org/2000/svg', svg=$('#map');
-svg.innerHTML=`<rect class="land" x="-1500" y="-1500" width="4000" height="4500"/>
-<path class="water" d="M-1500-1500H-90L132-40 150 90 176 250 214 430 262 650 288 735 352 830 392 960 440 1100 700 3000H-1500Z"/>
-<g class="ripple"><path d="M20 330q14-9 28 0t28 0M58 560q14-9 28 0t28 0M36 760q14-9 28 0t28 0"/></g>
-<g class="road">${STREETS.map(s=>`<path d="${line(s[1])}"/>`).join('')}</g>
-<g class="rn"><text x="112" y="430" class="lk">ทะเลสาบสงขลา</text>
-<text transform="translate(243 452) rotate(77)">นครนอก</text><text transform="translate(306 480) rotate(77)">นครใน</text><text transform="translate(468 200) rotate(77)">นางงาม</text><text transform="translate(574 300) rotate(74)">ไทรบุรี</text><text transform="translate(610 850) rotate(-9)">พัทลุง</text></g>
-<g class="legs" aria-hidden="true">${legs.map((l,i)=>`<path data-i="${i}" d="${line(l)}"/>`).join('')}</g><path id="go"/>
-<g id="pins">${STOPS.map(s=>`<g class="pin" data-id="${s.id}" role="button" tabindex="0" aria-label="${s.name}"><line x1="${s.at[0]}" y1="${s.at[1]}" x2="${s.pin[0]}" y2="${s.pin[1]}"/><circle class="hit" cx="${s.pin[0]}" cy="${s.pin[1]}" r="32"/><circle class="dot" cx="${s.pin[0]}" cy="${s.pin[1]}" r="18"/><text class="num" x="${s.pin[0]}" y="${s.pin[1]+7}">${s.n}</text><text class="lab" text-anchor="${{s:'start',e:'end',m:'middle'}[s.lab[0]]}" x="${s.pin[0]+s.lab[1]}" y="${s.pin[1]+s.lab[2]}">${s.short}</text></g>`).join('')}</g>
+const RN=[['นครนอก',258,452,77],['นครใน',303,512,77],['นางงาม',511,447,78],['นางงาม',447,138,77],['ไทรบุรี',612,470,75],['สายบุรี',340,62,-9],['ยะหริ่ง',398,203,-13],['หนองจิก',420,330,-9],['ปัตตานี',480,602,-13],['ยะลา',610,672,-9],['พัทลุง',742,791,-9]];
+const YB=k=>MAPB[k][1], XB=k=>MAPB[k][0]; // อาคารอยู่ในภาพ img/map.webp แล้ว (work/mapr.py) ที่นี่วางเฉพาะป้ายและพื้นที่กด
+svg.innerHTML=`<rect class="water" x="-1500" y="-1500" width="4000" height="4500"/><path class="land" d="M19.6-80L-300-1500H2500V3000H1200L390 1150H870V-80H22Z"/><image href="img/map.webp" x="-70" y="-80" width="940" height="1230" preserveAspectRatio="none"/>
+<g class="legs" aria-hidden="true">${legs.map((l,i)=>`<path data-i="${i}" d="${line(l)}"/>`).join('')}</g><g class="rn"><text transform="translate(70 610) rotate(-90)" class="lk">ทะเลสาบสงขลา</text>${RN.map(([n,x,y,r])=>`<text transform="translate(${x} ${y}) rotate(${r})" dy="5">ถ.${n}</text>`).join('')}<g class="north" transform="translate(70 985)"><path d="M0-34L20 24L0 10Z"/><path d="M0-34L-20 24L0 10Z"/></g></g><path id="go"/>
+<g id="pins">${STOPS.map(s=>{ const x=XB(s.id),y=YB(s.id),z=MAPB[s.id][2], bx=x-2.7*z, by=y+(s.id==='03'?-6.3:s.id==='0X'?1.3:s.id==='05'?3.1:.9)*z; return `<g class="pin" data-id="${s.id}" role="button" tabindex="0" aria-label="${s.name}"><rect class="hit" x="${x-3.6*z}" y="${y-5*z}" width="${7.2*z}" height="${7*z}"/><g transform="translate(${bx} ${by})"><g class="bd"><ellipse class="sd" cx="2" cy="5" rx="16" ry="15"/><circle class="dot" r="15"/><text class="num" y="6">${s.n}</text></g></g><text class="lab" x="${bx+20}" y="${by+6}">${s.short}</text></g>`; }).join('')}</g>
 <g id="me"><circle id="acc" r="0"/><path id="dir" d="M0-34L11-16H-11Z" style="display:none"/><circle class="aura" r="42"/><circle class="aura b" r="42"/><circle class="body" r="13"/></g>`;
 const me=$('#me');
 function place(p){ pos=p; me.setAttribute('transform',`translate(${p[0]} ${p[1]})`); if(!drag&&ready) view(); let s=null,d=1e9; for(const x of STOPS){ const q=dist(p,x.at); if(q<d){ d=q; s=x; } }
@@ -41,7 +38,7 @@ svg.addEventListener('keydown',e=>{ const p=e.target.closest('.pin'); if(p&&(e.k
 function near([s,d]){ if(d<34&&s!==GPS.zone) enter(s); else { if(d>60) leave();  $('#go').setAttribute('d',line([pos,...route(snap(pos).q,cur.at)])); } ui(); }
 
 // ---------- หน้าสถานที่
-$('#strip').innerHTML=STOPS.map(s=>`<button data-id="${s.id}"><img src="img/e${s.id}.webp" alt="" width="198" height="150"><span><b>${s.n}</b>${s.short}</span></button>`).join('');
+$('#strip').innerHTML=STOPS.map(s=>`<button data-id="${s.id}"><img src="${img(s)}" alt="" width="198" height="150"><span><b>${s.n}</b>${s.short}</span></button>`).join('');
 $('#strip').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) select(by[b.dataset.id]); });
 const far=(s,p=pos)=>m(len(route(snap(p).q,s.at))+snap(p).d), mins=d=>Math.max(1,Math.ceil(d/65)), metre=d=>d<15?'อยู่ที่นี่':d<1000?`${Math.round(d/5)*5} ม.`:`${(d/1000).toFixed(1)} กม.`;
 // เดินจุดไหนก่อนก็ได้: แนะนำจุดถัดไปตามเส้นทางที่ยังไม่ได้ฟัง และจุดที่ใกล้ที่สุดเป็นทางเลือก
@@ -54,7 +51,7 @@ function show(){ const s=cur, g=GUIDE[s.id]; stopSay();
   marks(); toCard(s); }
 function marks(){ const g=suggest(); $$('.pin').forEach(p=>{ const id=p.dataset.id; p.classList.toggle('on',id===cur.id); p.classList.toggle('seen',heard.has(id)); }); $$('#strip button').forEach(b=>b.classList.toggle('seen',heard.has(b.dataset.id)));
   $('#go').setAttribute('d',line([pos,...route(snap(pos).q,cur.at)])); const d=far(cur); $('#godist').textContent=d<15?'คุณอยู่ที่นี่แล้ว':`${metre(d)} เดินราว ${mins(d)} นาที`; $$('[data-done]').forEach(e=>e.textContent=heard.size);
-  const opt=(s,t)=>`<button data-id="${s.id}"><img src="img/e${s.id}.webp" alt="" width="99" height="75"><span><small>${t}</small><b>${s.short}</b></span><em>${metre(far(s,cur.at))}</em></button>`; $('#then').innerHTML=opt(g.next,g.done?'ฟังครบแล้ว เดินซ้ำตามเส้นทาง':'แนะนำต่อไป')+(g.near!==g.next?opt(g.near,'ใกล้ที่นี่ที่สุด'):''); rows(); }
+  const opt=(s,t)=>`<button data-id="${s.id}"><img src="${img(s)}" alt="" width="99" height="75"><span><small>${t}</small><b>${s.short}</b></span><em>${metre(far(s,cur.at))}</em></button>`; $('#then').innerHTML=opt(g.next,g.done?'ฟังครบแล้ว เดินซ้ำตามเส้นทาง':'แนะนำต่อไป')+(g.near!==g.next?opt(g.near,'ใกล้ที่นี่ที่สุด'):''); rows(); }
 // แตะหมุดหรือการ์ด = ดูข้อมูล ยังไม่มีเสียง / play:true = กดฟัง
 function select(s,{play,push=true}={}){ stopSay(); cur=s; if(play) listen(s); show(); if(push) try{ history.replaceState(history.state,'',hash(s)); }catch{} view(); ui(); }
 let manual=false; function listen(s){ manual=true; A.setVol(1); A.focus(s,true); A.play().then(ui); check(); ui(); }

@@ -27,7 +27,7 @@ function open(s,how='view'){ if(ar.on) return; if(!window.THREE){ $('#msg').text
   try{ renderer(); }catch{ $('#msg').textContent='อุปกรณ์นี้ไม่รองรับภาพสามมิติ (WebGL)'; return; }
   ar.on=true; D.showModal(); document.body.style.overflow='hidden'; ar.r.setClearColor(0,0); stage.append(ar.r.domElement);
   ar.scene=new THREE.Scene(); ar.cam=new THREE.PerspectiveCamera(42,1,.05,300); ar.anchor=new THREE.Group(); ar.pivot=new THREE.Group(); ar.anchor.add(ar.pivot); ar.scene.add(ar.anchor);
-  ar.rig=new THREE.Group(); ar.anchor.add(ar.rig); relight(); ar.shadow=new THREE.Mesh(new THREE.PlaneGeometry(26,26),new THREE.ShadowMaterial({opacity:.34})); ar.shadow.rotation.x=-Math.PI/2; ar.shadow.receiveShadow=true; ar.pivot.add(ar.shadow);
+  ar.rig=new THREE.Group(); ar.anchor.add(ar.rig); relight(); ar.shadow=new THREE.Mesh(new THREE.PlaneGeometry(26,26),new THREE.ShadowMaterial({opacity:.3})); ar.shadow.rotation.x=-Math.PI/2; ar.shadow.receiveShadow=true; ar.pivot.add(ar.shadow);
   ar.m=null; load(s); Object.assign(ar,{sk:0,ms:20,fr:0,n:0,q:ar.q||0,yaw:-.3,pitch:.26,zoom:1,max:.12,slow:.5,pu:0,beat:0,pulse:0,acc:0,t0:performance.now(),last:performance.now(),w:0,flat:false}); SCENE_U.hist.value.fill(0);
   if(how==='ask'){ mode('ask'); hint('ใส่หูฟัง แล้วแตะเพื่อเปิดกล้องและเสียง'); } else { mode('view'); hint('ลากเพื่อหมุน ใช้สองนิ้วหรือล้อเมาส์เพื่อย่อขยาย'); A.play().then(onUI); if(how==='scan') startCam(true); }
   cancelAnimationFrame(ar.raf); ar.raf=requestAnimationFrame(tick); }
