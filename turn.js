@@ -1,0 +1,25 @@
+// เปลี่ยนหน้าแบบกระดาษ: พับมุมแล้วพลิกตามเส้นพับจริง (สะท้อนรูปหน้ากระดาษข้ามเส้นพับ)
+//  page = หน้าหนังสือ พลิกจากขวาไปซ้าย   pad = สมุดสเกตสันห่วงด้านบน พลิกขึ้นข้ามสัน   back = พลิกกลับ
+// ใช้ View Transitions ถ่ายภาพหน้าเดิม เบราว์เซอร์ที่ไม่มีจะเปลี่ยนหน้าทันที
+const TURN=(()=>{ let busy=false, cv=null, grain=null; const calm=matchMedia('(prefers-reduced-motion:reduce)').matches, ease=t=>t<.5?4*t*t*t:1-(2-2*t)**3/2, N=36;
+// คำนวณบนหน้า W x H ที่สันอยู่ซ้าย เส้นพับ x = f + s*(H/2-y)  คืนส่วนที่ยังราบ และหลังกระดาษที่พลิกขึ้นมา
+const fold=(W,H,t)=>{ const s=.34*(1-t)**1.3+.02, m=H/2*s, f=W+m-(W*1.02+2*m)*t-(t>.5?(t-.5)*W*.06:0), X=y=>f+s*(H/2-y), a=Math.min(W,X(0)), b=Math.min(W,X(H)), yc=X(0)>W?Math.min(H,H/2-(W-f)/s):0;
+  const flat=[[0,0],[a,0],[a,yc],[b,H],[0,H]], up=[[a,yc],[W,yc],[W,H],[b,H]], n=1/Math.hypot(1,s), nx=n, ny=s*n, mir=([x,y])=>{ const d=((x-f)+s*(y-H/2))*n; return [x-2*d*nx,y-2*d*ny]; };
+  return {flat,up,over:up.map(mir),f,s,nx,ny,reach:((W-f)+s*(H-H/2))*n}; };
+const swap=(p,pad)=>pad?p.map(([x,y])=>[y,x]):p;
+function paint(W,H,pad,t){ const c=cv.getContext('2d'), k=cv.width/W; c.setTransform(k,0,0,k,0,0); c.clearRect(0,0,W,H); if(t<=0||t>=1) return; const w=pad?H:W, h=pad?W:H, q=fold(w,h,t); if(pad) c.transform(0,1,1,0,0,0); const P=a=>{ c.beginPath(); a.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p)); c.closePath(); };
+  const at=d=>[q.f+q.nx*d,h/2+q.ny*d], G=(a,b,st)=>{ const g=c.createLinearGradient(...at(a),...at(b)); st.forEach(([o,v])=>g.addColorStop(o,v)); return g; }, r=Math.max(24,Math.min(q.reach,w*.9)), lift=Math.sin(Math.PI*Math.min(1,t*1.05));
+  c.save(); P(q.up); c.clip(); c.fillStyle=G(0,70+90*lift,[[0,'rgba(0,0,0,.72)'],[.35,'rgba(0,0,0,.3)'],[1,'rgba(0,0,0,0)']]); c.fillRect(0,0,w,h); c.restore();      // เงาบนหน้าใหม่
+  c.save(); c.shadowColor='rgba(0,0,0,.75)'; c.shadowBlur=(18+46*lift)*k; c.shadowOffsetX=pad?0:-10*lift*k; c.shadowOffsetY=pad?-10*lift*k:4*k; c.fillStyle='#cbbd9f'; P(q.over); c.fill(); c.restore();   // เงาบนหน้าเดิม
+  c.save(); P(q.over); c.clip(); c.fillStyle=G(0,-r,[[0,'#6f6552'],[.03,'#a3977d'],[.1,'#efe6d0'],[.2,'#dccfb4'],[.55,'#cbbd9f'],[1,'#b3a588']]); c.fillRect(-w,-h,w*3,h*3); c.globalAlpha=.5; c.globalCompositeOperation='multiply'; c.fillStyle=grain; c.fillRect(-w,-h,w*3,h*3); c.restore(); // หลังกระดาษ: ม้วนที่รอยพับ
+  c.strokeStyle='rgba(255,250,235,.55)'; c.lineWidth=1; P(q.over); c.stroke(); }
+function setup(W,H){ if(!cv){ cv=document.createElement('canvas'); cv.id='leaf'; cv.setAttribute('aria-hidden','true'); const g=document.createElement('canvas'); g.width=g.height=160; const x=g.getContext('2d'), d=x.createImageData(160,160); for(let i=0;i<d.data.length;i+=4){ const v=222+Math.random()*33; d.data[i]=v; d.data[i+1]=v-2; d.data[i+2]=v-6; d.data[i+3]=255; } x.putImageData(d,0,0); grain=cv.getContext('2d').createPattern(g,'repeat'); }
+  const k=Math.min(1.5,devicePixelRatio||1); cv.width=W*k; cv.height=H*k; cv.style.width=W+'px'; cv.style.height=H+'px'; }
+// ห่วงลวดของสมุดสเกตตามขอบบน
+const wire=W=>{ const n=Math.max(8,Math.round(W/34)), g=W/n; let d=''; for(let i=0;i<n;i++){ const x=(i+.5)*g; d+=`<ellipse cx="${x}" cy="22" rx="3.6" ry="3.6" fill="#000"/><path d="M${x-2.4} 22C${x-7} 8 ${x-4} -8 ${x+1} -8S${x+7} 8 ${x+2.4} 21" fill="none" stroke="#111" stroke-width="4.4"/><path d="M${x-2.4} 22C${x-7} 8 ${x-4} -8 ${x+1} -8S${x+7} 8 ${x+2.4} 21" fill="none" stroke="#d9d6cd" stroke-width="2"/>`; } return `<svg width="${W}" height="30" viewBox="0 0 ${W} 30">${d}</svg>`; };
+return (kind,back,fn)=>{ if(busy||calm||!document.startViewTransition||document.hidden){ fn(); return; } busy=true; const R=document.documentElement, pad=kind==='pad', W=innerWidth, H=innerHeight, ms=pad?1050:760; setup(W,H); const rings=pad?document.createElement('div'):null; if(pad){ rings.id='wire'; rings.innerHTML=wire(W); }
+  R.classList.add('turning',back?'t-back':'t-fwd'); if(pad) R.classList.add('t-pad'); let v; const an=[], end=()=>{ busy=false; an.forEach(a=>a.cancel()); R.classList.remove('turning','t-back','t-fwd','t-pad'); cv.remove(); rings?.remove(); };
+  try{ v=document.startViewTransition(()=>{ fn(); const host=document.querySelector('#cover[open]')||document.body; host.append(cv); if(rings) host.append(rings); }); }catch{ end(); fn(); return; }
+  v.ready.then(()=>{ const kf=[]; for(let i=0;i<=N;i++){ const t=ease(i/N), p=swap(fold(pad?H:W,pad?W:H,back?1-t:t).flat,pad); kf.push({clipPath:`polygon(${p.map(([x,y])=>x.toFixed(1)+'px '+y.toFixed(1)+'px').join(',')})`}); }
+    const a=R.animate(kf,{duration:ms,easing:'linear',fill:'both',pseudoElement:`::view-transition-${back?'new':'old'}(root)`}); an.push(a); const loop=()=>{ if(!busy) return; const u=Math.min(1,(a.currentTime||0)/ms), t=ease(u); paint(W,H,pad,back?1-t:t); if(u<1) requestAnimationFrame(loop); }; loop();
+    if(pad) an.push(R.animate([{opacity:0,transform:'translateY(-14px)'},{opacity:1,transform:'none',offset:.12},{opacity:1,transform:'none',offset:.86},{opacity:0,transform:'translateY(-14px)'}],{duration:ms,fill:'both',pseudoElement:'::view-transition-new(wire)'})); }).catch(()=>{}); v.finished.then(end,end); }; })();
