@@ -119,17 +119,23 @@ const S={
     for(const x of[-2.36,.55,2.36]) b.box(x,.08,zf,.17,1.6,.16,CE);
     for(let k=0;k<4;k++) b.box(0,1.25+k*.105,zf-.02+k*.004,W-.1,.1,.05,k%2?DK:DK2); b.box(0,1.2,zf+.02,W-.1,.05,.1,IN);
     for(const [x,e] of[[-2.2,1],[.4,-1],[.7,1],[2.2,-1]]) for(let k=0;k<4;k++) b.box(x+e*k*.082,.08,zf+(k%2?.05:-.05),.02,1.13,.2,k%2?DK:DK2,(k%2?1:-1)*.55); for(const x of[1.72,-1.72]) for(let k=0;k<2;k++) b.box(x+(k-.5)*.17,.08,zf,.16,1.13,.03,k?DK:DK2);
-    b.box(1.0,1.1,zf+.1,.36,.24,.015,'plain#e6d15a',0,0,-.12);
+    b.box(1.0,1.1,zf+.1,.36,.24,.015,'plain#e6d15a',0,0,-.12); ['c0272d','f3efe6','2c3a66','f3efe6','c0272d'].reduce((x,c,i)=>{ const w=i===2?.06:.03; b.box(x+w/2,.6,zf+.09,w,.17,.012,'plain#'+c); return x+w; },.46);   // ธงชาติบนเสากลางตามภาพ
+   
     // กระเบื้องดินเผาปลายแหลม เรียงตามเส้นลาด
-    const nr=24, nc=54, tw=(RW-.12)/nc; for(const sd of[-1,1]){ const ry=sd>0?0:Math.PI; for(let k=0;k<10;k++){ const u=k/10,v=(k+1)/10; beam(0,zr+sd*u*D,yw(u)-.03,zr+sd*v*D,yw(v)-.03,RW-.04,.03,'tile#3a2c25'); }
-      for(let j=0;j<nr;j++){ const u=j/nr, u2=Math.min(1.05,(j+1.95)/nr), z1=u*D,z2=u2*D,y1=yw(u),y2=yw(u2), l=Math.hypot(z2-z1,y2-y1), a=Math.atan2(y1-y2,z2-z1); for(let c=-1;c<nc;c++){ const x=-RW/2+.06+(c+.5+(j%2)*.5)*tw; if(x<-RW/2+.07||x>RW/2-.07) continue; const n=Math.sin(x*2.1+j*.31+sd)+Math.sin(x*5.3-j*.5)*.6, v=r()+n*.09, col=v>.95?'bfb092':v>.85?'94795a':v>.55?'6d5340':v>.26?'574235':'44352c';
-        const t=new T.Shape(), h=tw*.5; t.moveTo(-h,0); t.lineTo(h,0); t.lineTo(h,-l*.5); t.lineTo(0,-l); t.lineTo(-h,-l*.5); t.closePath(); b.add(new T.ShapeGeometry(t),'tile#'+col,sd*x,y1+.008,zr+sd*z1,ry,a-Math.PI/2-.06); } } }
+    // กระเบื้องแต่ละแผ่น = ขอบเข้ม + หน้ากระเบื้องคล้ำ + รอยสีหลุดเห็นเนื้อดินสีครีม/ส้มบางแผ่น เกาะกลุ่มตามรอยฝนแบบในภาพ
+    const nr=30, nc=70, tw=(RW-.12)/nc, quad=(p,c,x,y,z,ry,rx)=>{ const t=new T.BufferGeometry(); t.setAttribute('position',new T.Float32BufferAttribute([0,1,2,0,2,3].flatMap(i=>[p[i][0],p[i][1],0]),3)); b.add(t,'tile#'+c,x,y,z,ry,rx); };
+    for(const sd of[-1,1]){ const ry=sd>0?0:Math.PI; for(let k=0;k<10;k++){ const u=k/10,v=(k+1)/10; beam(0,zr+sd*u*D,yw(u)-.03,zr+sd*v*D,yw(v)-.03,RW-.04,.03,'tile#241c19'); }
+      for(let j=0;j<nr;j++){ const u=j/nr, u2=Math.min(1.045,(j+2)/nr), z1=u*D,z2=u2*D,y1=yw(u),y2=yw(u2), l=Math.hypot(z2-z1,y2-y1), a=Math.atan2(y1-y2,z2-z1), rx=a-Math.PI/2-.05; for(let c=-1;c<nc;c++){ const x=-RW/2+.06+(c+.5+(j%2)*.5)*tw; if(x<-RW/2+.09||x>RW/2-.09) continue;
+        const h=tw*.5, w=(Math.sin(x*1.7+j*.23+sd)+Math.sin(x*4.1-j*.41)*.7+Math.sin(x*.8-j*.16+2)*.8)/2.5, q=r(), X=sd*x, Z=zr+sd*z1, dy=y1+.008, N_=[Math.sin(ry)*Math.sin(a),Math.cos(a),Math.cos(ry)*Math.sin(a)], at=(p,cc,o)=>quad(p,cc,X+N_[0]*o,dy+N_[1]*o,Z+N_[2]*o,ry,rx);
+        const worn=q<.2+w*.2, base=['4a3a30','43342b','523f34','3c2f28','5b4638'][(r()*5)|0], g_=.86, s_=l*.045;
+        at([[0,-s_],[-h*g_,-l*.5],[0,-l*.93],[h*g_,-l*.5]],base,.002);
+        if(worn){ const e=.6+r()*.4, m=(r()-.5)*h*.5, cc=r()<.16?['a8573f','b4664a'][(r()*2)|0]:['d3c19c','bda684','a58c70','c7b28c'][(r()*4)|0]; at([[m*.5,-l*(.95-e*.8)],[-h*g_*(.45+e*.45),-l*.52],[m,-l*.9],[h*g_*(.35+e*.5),-l*(.5+m)]],cc,.0045); } } } }
     for(let k=0;k<14;k++) b.add(new T.CylinderGeometry(.05,.05,RW/14*1.04,8),'tile#57453a',-RW/2+(k+.5)*RW/14,yr+.015,zr,0,0,Math.PI/2,1);                                      // ครอบสันเตี้ย
     for(const e of[-1,1]) for(const sd of[-1,1]) for(let k=0;k<9;k++){ const u=k/9,v=(k+1.08)/9; beam(e*RW/2,zr+sd*u*D,yw(u)+.02,zr+sd*v*D,yw(v)+.02,.085,.05,'stone#8f897c'); beam(e*(RW/2-.02),zr+sd*u*D,yw(u)-.055,zr+sd*v*D,yw(v)-.055,.035,.09,DK); }   // ปูนทับชายบางและปั้นลมไม้
     for(const e of[-1,1]) for(const z of[-1.9,-.85,.2]) b.box(e*(RW/2-.17),yw(Math.abs(z-zr)/D)-.17,z,.34,.05,.05,DK);                                                                  // แปยื่นรับชายคา
     // กันสาดสังกะสีลอน ลาดต่อจากหลังคา
-    const za=.72, ya=1.685, len=Math.hypot(eave[0]-za,ya-eave[1]), aa=Math.atan2(ya-eave[1],eave[0]-za), AW=6.1, ZC=['b8704a','c0774c','8d6553','99705d','8a6152','946857','a27562','8b6455','967060','8f6756','9b715e','87604f']; for(let k=0;k<12;k++){ const pw=AW/12, z=new T.PlaneGeometry(pw+.02,len,24,1), p=z.attributes.position; for(let m=0;m<p.count;m++) p.setZ(m,Math.sin((p.getX(m)+k*pw)*Math.PI*2/(pw/6))*.012+(k%2)*.006); z.computeVertexNormals(); b.add(z,'zinc#'+ZC[k],-AW/2+pw/2+k*pw,(ya+eave[1])/2,(za+eave[0])/2,0,aa-Math.PI/2,0,1); }
-    b.add(new T.BoxGeometry(.05,.01,len),'zinc#d6cec2',-2.03,(ya+eave[1])/2+.016,(za+eave[0])/2,0,aa); b.box(0,eave[1]-.12,eave[0]-.05,AW-.06,.1,.035,'wood#454850');
+    const za=.72, ya=1.685, len=Math.hypot(eave[0]-za,ya-eave[1]), aa=Math.atan2(ya-eave[1],eave[0]-za), AW=6.1, ZC=['6f4036','683a31','784739','6d3f35','633830','74443a','6b3c32','7c4c3e','673a31','714238','693d33','774639']; for(let k=0;k<12;k++){ const pw=AW/12, z=new T.PlaneGeometry(pw+.02,len,24,1), p=z.attributes.position; for(let m=0;m<p.count;m++) p.setZ(m,Math.sin((p.getX(m)+k*pw)*Math.PI*2/(pw/6))*.012+(k%2)*.006); z.computeVertexNormals(); b.add(z,'zinc#'+ZC[k],-AW/2+pw/2+k*pw,(ya+eave[1])/2,(za+eave[0])/2,0,aa-Math.PI/2,0,1); }
+    for(const x of[1.02,2.03]) b.add(new T.BoxGeometry(.028,.01,len),'zinc#d8cdbd',x,(ya+eave[1])/2+.016,(za+eave[0])/2,0,aa); b.box(0,eave[1]-.12,eave[0]-.05,AW-.06,.1,.035,'wood#454850');
     for(const x of[-2.36,.55,2.36]) beam(x,zf+.05,.93,eave[0]-.1,eave[1]-.05,.045,.045,DK); for(const x of[-2.36,-.9,.55,2.36]) beam(x,zf,1.56,eave[0]-.06,eave[1]-.03,.04,.04,DK);          // ค้ำยันเฉียงใต้กันสาด
     const bike=(x,z,ry,c)=>{ const L=b.loc(x,.1,z,ry), rod=(p,q,k=.008,m=c)=>{ const A=V(...L(...p)),B_=V(...L(...q)),d=B_.clone().sub(A), e=new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(V(0,1,0),d.clone().normalize()),'YXZ'), M=A.lerp(B_,.5); b.add(new T.CylinderGeometry(k,k,d.length(),6),m,M.x,M.y,M.z,e.y,e.x,e.z,1); }; // จักรยาน
       for(const e of[-.21,.21]){ b.add(new T.TorusGeometry(.13,.009,6,24),C.fig,...L(e,.14,0),ry); for(let k=0;k<4;k++){ const q=k*Math.PI/4; rod([e-Math.cos(q)*.12,.14-Math.sin(q)*.12,0],[e+Math.cos(q)*.12,.14+Math.sin(q)*.12,0],.0025,'metal#9a9b97'); } }
@@ -143,7 +149,7 @@ const S={
   const m2=200,p2=new Float32Array(m2*6),d2=[]; for(let i=0;i<m2;i++) d2.push([r()*5.3-2.65,r(),.85+r()*.4]); const lw=lines(p2,.95,'#d9ebf7'), Lz=eave[0]-zr, at=k=>k<1?[zr+Lz*k*k*(1.6-.6*k),0]:[eave[0]+(k-1)*.12,Math.min(1,(k-1)*2.4)], wy=k=>{ const [z,f]=at(k); return [k<1?roofY(z)+.015:eave[1]-(eave[1]-.1)*f*f,z]; };
   return {group:g,src,update(t,a,ev,o){ const w=Math.max(ev,o), k=Math.floor(n*w); for(let i=0;i<n;i++){ const q=d[i], z=q[2], fl=z<eave[0]&&z>zr-D&&Math.abs(q[0])<2.9?roofY(z):0, y=4-((q[1]+t*q[3])%4), on=i<k&&y>fl; p.set([q[0],on?y:-9,z,q[0]-.02,on?y+.2:-9,z],i*6); } lg.attributes.position.needsUpdate=true;
     const k2=Math.floor(m2*w); for(let i=0;i<m2;i++){ const q=d2[i], f=((t*q[2]*.75+q[1])%1)*1.4, A=wy(f), B_=wy(Math.max(0,f-.085)); p2.set(i<k2?[q[0],A[0],A[1],q[0],B_[0],B_[1]]:[0,-9,0,0,-9,0],i*6); } lw.attributes.position.needsUpdate=true; },
-    spots:[[0,2.25,.0,'หลังคาลาดยาว: ฝนไหลลงถึงกันสาด'],[.95,.6,.6,'โกดังข้าวที่กลายเป็นห้องสมุด']]}; },
+    spots:[[0,2.25,.0,'หลังคาลาดยาว: ฝนไหลลงถึงกันสาด'],[.95,.6,.6,'ยุ้งข้าวชาวประมงที่กลายเป็นห้องสมุด']]}; },
 '03'(){ const g=new T.Group(), src=V(0,1.4,.9);
   part(g,b=>{ ground(b); b.box(0,0,-.2,2.5,3.3,2.2,'plaster#cdbd9b'); b.cyl(0,0,.9,.95,.95,3.3,'plaster#d4c6a6',8,Math.PI/8);
     for(let f=0;f<3;f++){ b.box(0,1.02+f*1.05,-.2,2.7,.12,2.4,C.stone); b.cyl(0,1.02+f*1.05,.9,1.08,1.08,.12,C.stone,8,Math.PI/8);
