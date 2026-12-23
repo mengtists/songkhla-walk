@@ -17,19 +17,18 @@ function makeAR({A,calm,onStop,onUI,onClose}){
 const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)], D=$('#ar'), stage=$('#stage'), vid=$('#cam'), hint=t=>$('#arhint').textContent=t;
 const ar={on:false,mode:'view',zoom:1,yaw:-.3,pitch:.26,flat:false}; let qd=null, base=null, det=null, busy=false, lastScan=0;
 const FOCAL=.80; // ระยะโฟกัสโดยประมาณของกล้องหลังมือถือ เทียบกับด้านยาวของภาพ
-const mode=m=>{ ar.mode=m; $('#arname').textContent=m==='scan'?'สแกนป้าย QR':ar.s?.name||''; D.dataset.mode=m; $('#arcam').textContent=vid.srcObject?'ปิดกล้อง':'เปิดกล้อง'; $('#arflat').hidden=m!=='lock'; $('#arown').hidden=m!=='scan'; $('#aract').hidden=m==='scan'||m==='ask'; $('#arstart').hidden=m!=='ask'; $('#arscan').hidden=m==='scan'||m==='lock'||m==='ask'; $('#arcam').hidden=m==='ask'||!navigator.mediaDevices?.getUserMedia; };
+const mode=m=>{ ar.mode=m; $('#arname').textContent=m==='scan'||m==='ask'?'สแกนป้าย QR':ar.s?.name||''; D.dataset.mode=m; $('#arcam').textContent=vid.srcObject?'ปิดกล้อง':'เปิดกล้อง'; $('#arflat').hidden=m!=='lock'; $('#arown').hidden=m!=='scan'; $('#aract').hidden=m==='scan'||m==='ask'; $('#arstart').hidden=$('#arno').hidden=m!=='ask'; if(m!=='ask') $('#arerr').textContent=''; $('#arscan').hidden=m==='scan'||m==='lock'||m==='ask'; $('#arcam').hidden=m==='ask'||!navigator.mediaDevices?.getUserMedia; };
 const cache=new Map(); // เตรียมโมเดลล่วงหน้าตอนเครื่องว่าง จอจึงไม่ค้างเมื่อกดเปิด
 function model(s){ let m=cache.get(s.id); if(!m){ m=SCENES[s.id](); m.ao=sceneAO(s.id,m); cache.set(s.id,m); for(const [k,o] of cache) if(cache.size>3&&o!==m&&o!==ar.m){ cache.delete(k); o.group.traverse(x=>{ x.geometry?.dispose(); x.material?.dispose?.(); }); } } return m; }
 function load(s){ A.loadEvent(s); if(ar.m) ar.pivot.remove(ar.m.group); ar.s=s; ar.m=model(s); ar.pivot.add(ar.m.group); if(s.scan) ar.m.onhit=(i,v,x)=>{ A.drop(s.scan.notes[i][1],v,x); $('#arnotes').children[i]?.animate([{background:'#fff',color:'#0c0c0c'},{background:'#0c0c0c',color:'#fff'}],{duration:900,easing:'ease-out'}); }; ar.goal=ar.back=null; $('#arnotes').innerHTML=(s.scan?.notes||[]).map(q=>`<i>${q[0]}</i>`).join(''); Object.assign(ar,{ev:0,o:0,want:0,age:99,hold:0,end:0}); SCENE_U.dim.value=1; SCENE_U.swp.value.w=0; $('#arname').textContent=s.name; label();
   $('#spots').innerHTML=ar.m.spots.map((p,i)=>`<button data-i="${i}" aria-label="${p[3]}"><span>${p[3]}</span></button>`).join(''); }
 function renderer(){ if(!ar.r){ ar.r=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'}); const c=ar.r.domElement; c.addEventListener('webglcontextlost',e=>{ e.preventDefault(); ar.lost=true; }); c.addEventListener('webglcontextrestored',()=>{ ar.lost=false; ar.r.userEnv=null; if(ar.sun) relight(); }); } return ar.r; } // หน้านำทางใช้ตัวเดียวกัน ลายผิวจึงโหลดครั้งเดียว
-function open(s,how='view'){ if(ar.on) return; if(!window.THREE){ $('#msg').textContent='โหลดส่วนภาพสามมิติไม่ได้ ตรวจอินเทอร์เน็ตแล้วโหลดหน้านี้ใหม่'; return; }
-  try{ renderer(); }catch{ $('#msg').textContent='อุปกรณ์นี้ไม่รองรับภาพสามมิติ (WebGL)'; return; }
+function open(s,how='view'){ if(ar.on) return; renderer();
   ar.on=true; D.showModal(); document.body.style.overflow='hidden'; ar.r.setClearColor(0,0); stage.append(ar.r.domElement);
   ar.scene=new THREE.Scene(); ar.cam=new THREE.PerspectiveCamera(42,1,.05,300); ar.anchor=new THREE.Group(); ar.pivot=new THREE.Group(); ar.anchor.add(ar.pivot); ar.scene.add(ar.anchor);
   ar.rig=new THREE.Group(); ar.anchor.add(ar.rig); relight(); ar.shadow=new THREE.Mesh(new THREE.PlaneGeometry(26,26),new THREE.ShadowMaterial({opacity:.3})); ar.shadow.rotation.x=-Math.PI/2; ar.shadow.receiveShadow=true; ar.pivot.add(ar.shadow);
   ar.m=null; load(s); Object.assign(ar,{sk:0,ms:20,fr:0,n:0,q:ar.q||0,yaw:-.3,pitch:.26,zoom:1,max:.12,slow:.5,pu:0,beat:0,pulse:0,acc:0,t0:performance.now(),last:performance.now(),w:0,flat:false}); SCENE_U.hist.value.fill(0);
-  if(how==='ask'){ mode('ask'); hint('ใส่หูฟัง แล้วแตะเพื่อเปิดกล้องและเสียง'); } else { mode('view'); hint('ลากเพื่อหมุน ใช้สองนิ้วหรือล้อเมาส์เพื่อย่อขยาย'); A.play().then(onUI); if(how==='scan') startCam(true); }
+  if(how==='ask'){ mode('ask'); hint(''); } else { mode('view'); hint('ลากเพื่อหมุน ใช้สองนิ้วหรือล้อเมาส์เพื่อย่อขยาย'); A.play().then(onUI); if(how==='scan') startCam(true); }
   cancelAnimationFrame(ar.raf); ar.raf=requestAnimationFrame(tick); }
 function relight(){ ar.rig.clear(); ar.sun=sceneLight(ar.scene,ar.r,{size:Math.min(innerWidth,innerHeight)<700?1024:2048}); ar.rig.add(ar.sun,ar.sun.target); }
 function close(){ if(!ar.on) return; ar.on=false; if(ar.end){ A.cut(); ar.end=0; } SCENE_U.dim.value=1; SCENE_U.swp.value.w=0; D.classList.remove('sing'); stopCam(); document.body.style.overflow=''; ar.r.domElement.remove(); ar.pivot.remove(ar.m.group); ar.shadow.geometry.dispose(); ar.shadow.material.dispose(); ar.sun.shadow.map?.dispose(); ar.m=null; cancelAnimationFrame(ar.raf); if(D.open) D.close(); onClose?.(); }
@@ -38,7 +37,7 @@ async function startCam(scan){ const wants=ar.s.id;
   try{ await (window.DeviceOrientationEvent?.requestPermission?.()||window.DeviceMotionEvent?.requestPermission?.()); }catch{}
   if(window.claude?.use){ try{ sessionStorage.setItem('ar',JSON.stringify([wants,scan])); const p=await claude.use('permissions'); await p?.request(['camera','motion']); }catch{} try{ sessionStorage.removeItem('ar'); }catch{} if(!ar.on) return; }
   try{ const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}}}); if(!ar.on){ st.getTracks().forEach(t=>t.stop()); return; } vid.srcObject=st; await vid.play(); addEventListener('deviceorientation',orient); base=null; if(!scan) ar.zoom=1; mode(scan?'scan':'cam'); ar.since=performance.now(); hint(scan?'เล็งป้าย QR ให้อยู่ในกรอบ ห่างราวหนึ่งช่วงแขน':'หันกล้องไปที่อาคาร แล้วลากหรือใช้สองนิ้ววางโมเดลให้พอดี'); }
-  catch(e){ mode('view'); hint(e?.name==='NotFoundError'?'ไม่พบกล้องในอุปกรณ์นี้ ดูโมเดลในฉากจำลองได้ตามปกติ':'เปิดกล้องไม่ได้ ถ้าเปิดจากในแอป ให้เปิดลิงก์นี้ใน Safari หรือ Chrome แทน'); } }
+  catch(e){ mode('ask'); hint(''); $('#arerr').textContent=e?.name==='NotFoundError'?'ไม่พบกล้องในอุปกรณ์นี้ ดูอาคารโดยไม่ใช้กล้องได้':'ยังไม่ได้รับอนุญาตให้ใช้กล้อง แตะไอคอนหน้าที่อยู่เว็บ › สิทธิ์ › กล้อง › อนุญาต แล้วกดเปิดกล้องอีกครั้ง ถ้าเปิดจากในแอปอื่น ให้เปิดลิงก์นี้ใน Safari หรือ Chrome'; } }
 function orient(e){ if(e.alpha===null) return; const r=Math.PI/180, q=new THREE.Quaternion().setFromEuler(new THREE.Euler(e.beta*r,e.alpha*r,-e.gamma*r,'YXZ')); q.multiply(new THREE.Quaternion(-Math.SQRT1_2,0,0,Math.SQRT1_2)); q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),-(screen.orientation?.angle??window.orientation??0)*r)); qd=q;
   if(!base){ const f=new THREE.Vector3(0,0,-1).applyQuaternion(q); base=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),-Math.atan2(-f.x,-f.z)); } }
 
@@ -77,6 +76,7 @@ function tick(now){ if(!ar.on) return; ar.raf=requestAnimationFrame(tick); if(ar
   }
 
 D.addEventListener('close',close); $('#arx').onclick=close; $('#arstart').onclick=()=>{ A.play().then(onUI); startCam(true); }; $('#arscan').onclick=()=>{ if(vid.srcObject){ mode('scan'); ar.since=performance.now(); hint('เล็งป้าย QR ให้อยู่ในกรอบ'); } else startCam(true); };
+$('#arno').onclick=()=>{ mode('view'); hint('ลากเพื่อหมุน ใช้สองนิ้วหรือล้อเมาส์เพื่อย่อขยาย'); A.play().then(onUI); };
 $('#arown').onclick=()=>{ ar.zoom=1; mode('cam'); hint('หันกล้องไปที่อาคาร แล้วลากหรือใช้สองนิ้ววางโมเดลให้พอดี'); };
 $('#arflat').onclick=e=>{ ar.flat=!ar.flat; e.target.textContent=ar.flat?'ป้ายอยู่บนพื้น':'ป้ายอยู่บนผนัง'; };
 $('#arcam').onclick=()=>{ if(vid.srcObject){ stopCam(); mode('view'); hint('ลากเพื่อหมุน ใช้สองนิ้วหรือล้อเมาส์เพื่อย่อขยาย'); } else startCam(false); };
@@ -95,4 +95,4 @@ stage.addEventListener('pointermove',e=>{ const p=pts.get(e.pointerId); if(!p) r
 for(const k of ['pointerup','pointercancel']) stage.addEventListener(k,e=>{ pts.delete(e.pointerId); pin0=0; grab=null; });
 stage.addEventListener('wheel',e=>{ e.preventDefault(); zoom(Math.exp(-e.deltaY*.0012)); },{passive:false});
 D.addEventListener('keydown',e=>{ const k={ArrowLeft:()=>ar.yaw-=.15,ArrowRight:()=>ar.yaw+=.15,ArrowUp:()=>ar.pitch=Math.min(1.2,ar.pitch+.08),ArrowDown:()=>ar.pitch=Math.max(.02,ar.pitch-.08),'+':()=>zoom(1.1),'-':()=>zoom(.9)}[e.key]; if(k){ e.preventDefault(); k(); } });
-return {open,renderer,state:ar,prepare:s=>{ if(window.THREE&&!ar.on) model(s); }}; }
+return {open,renderer,state:ar,prepare:s=>{ if(window.THREE&&typeof SCENES!=='undefined'&&!ar.on) model(s); }}; }
