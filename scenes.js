@@ -143,7 +143,7 @@ const S={
     bike(-1.75,1.25,.12,'metal#4a4d52'); bike(1.95,1.2,-.1,'metal#4a4d52'); b.box(2.13,.37,1.18,.1,.08,.09,'plain#e0b83c');
     b.pers(-.45,1.35,C.teal,.5); b.pers(1.15,1.7,C.fig,.48); b.tree(-2.95,-2.1,1.15); },src);
   const n=260,p=new Float32Array(n*6),r=rnd(5),d=[]; for(let i=0;i<n;i++) d.push([r()*5.6-2.8,r()*4,r()*4.6-2.1,2.4+r()*2]);
-  const lines=(q,o,c='#3f6288')=>{ const lg=new T.BufferGeometry(); lg.setAttribute('position',new T.BufferAttribute(q,3)); const m=new T.LineSegments(lg,new T.LineBasicMaterial({color:c,transparent:true,opacity:o,toneMapped:false,depthWrite:false})); m.frustumCulled=false; g.add(m); return lg; };
+  const lines=(q,o,c='#3f6288')=>{ const lg=new T.BufferGeometry(); lg.setAttribute('position',new T.BufferAttribute(q,3)); const m=new T.LineSegments(lg,new T.LineBasicMaterial({color:c,transparent:true,opacity:o,toneMapped:false})); m.frustumCulled=false; g.add(m); return lg; };
   const lg=lines(p,.75), roofY=z=>{ const u=Math.abs(z-zr)/D; return z>zr+D*.93?1.7-(z-.72)*(1.7-eave[1])/(eave[0]-.72):yw(u)+.03; };
   // น้ำไหลลงตามหลังคา ผ่านกันสาด แล้วหยดจากชายคา
   const m2=200,p2=new Float32Array(m2*6),d2=[]; for(let i=0;i<m2;i++) d2.push([r()*5.3-2.65,r(),.85+r()*.4]); const lw=lines(p2,.95,'#d9ebf7'), Lz=eave[0]-zr, at=k=>k<1?[zr+Lz*k*k*(1.6-.6*k),0]:[eave[0]+(k-1)*.12,Math.min(1,(k-1)*2.4)], wy=k=>{ const [z,f]=at(k); return [k<1?roofY(z)+.015:eave[1]-(eave[1]-.1)*f*f,z]; };

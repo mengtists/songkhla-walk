@@ -3,7 +3,7 @@ const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)], P
 const by=Object.fromEntries(STOPS.map(s=>[s.id,s])), hash=s=>'#stop-'+s.id.toLowerCase();
 const store={get(){try{return JSON.parse(localStorage.getItem('songkhla-walk'))||{}}catch{return{}}},set(v){try{localStorage.setItem('songkhla-walk',JSON.stringify(v))}catch{}}};
 const A=new Walk(), GPS={on:false,text:''}; let drag=false, ready=false, cur=STOPS[0], heard=new Set(store.get().heard||[]), pos=[...cur.at], anim=null, say=null;
-const img=s=>`img/${s.id}.webp?v=28`;
+const img=s=>`img/${s.id}.webp?v=29`;
 
 // ---------- กราฟถนนและเส้นทาง
 const adj={}, key=p=>p.join(), segs=[];
@@ -20,13 +20,10 @@ $$('[data-total]').forEach(e=>e.textContent=(total/1000).toFixed(1)); $$('[data-
 // ---------- แผนที่
 const line=l=>'M'+l.map(p=>P(...p)).join('L'), NS='http://www.w3.org/2000/svg', svg=$('#map');
 const RN=[['นครนอก',258,452,77],['นครใน',303,512,77],['นางงาม',511,447,78],['นางงาม',447,138,77],['ไทรบุรี',612,470,75],['สายบุรี',340,62,-9],['ยะหริ่ง',398,203,-13],['หนองจิก',420,330,-9],['ปัตตานี',480,602,-13],['ยะลา',610,672,-9],['พัทลุง',742,791,-9]];
-// เส้นวงดินสอมือ: วนเกินหนึ่งรอบเล็กน้อย รัศมีแกว่ง
-const scrib=(x,y,r,seed,turns=2.15,sq=.86)=>{ const n=Math.round(turns*22), o=[]; for(let i=0;i<=n;i++){ const a=i/22*Math.PI*2+seed, k=1+.055*Math.sin(a*1.7+seed*3)+.04*Math.sin(a*2.9+seed)+(i/n-.5)*.08; o.push((x+Math.cos(a)*r*k).toFixed(1)+' '+(y+Math.sin(a)*r*k*sq).toFixed(1)); } return 'M'+o.join('L'); };
-const NOTES=[[24,196,'เรือหางยาว'],[104,452,'คลื่นตบเสาไม้'],[668,478,'เสียงผัดในกระทะ'],[655,250,'นกเขาชวา'],[618,900,'มอเตอร์ไซค์ผ่าน'],[40,820,'ลมทะเลสาบ']];
 const YB=k=>MAPB[k][1], XB=k=>MAPB[k][0]; // อาคารอยู่ในภาพ img/map.webp แล้ว (work/mapr.py) ที่นี่วางเฉพาะป้ายและพื้นที่กด
-svg.innerHTML=`<rect class="water" x="-1500" y="-1500" width="4000" height="4500"/><path class="land" d="M19.6-80L-300-1500H2500V3000H1200L390 1150H870V-80H22Z"/><image href="img/map.webp?v=28" x="-70" y="-80" width="940" height="1230" preserveAspectRatio="none"/><path class="rul" d="${Array.from({length:62},(_,i)=>'M-600 '+(-300+i*30)+'H1500').join('')}"/>${NOTES.map(([x,y,t],i)=>`<text class="nt" x="${x}" y="${y}">${t}</text>`).join('')}${[[128,520,4],[60,250,3],[150,960,3]].map(([x,y,n])=>Array.from({length:n},(_,i)=>`<path class="wav" d="${scrib(x,y,16+i*13,x+i,1,.7)}"/>`).join('')).join('')}
-<g class="legs" aria-hidden="true">${legs.map((l,i)=>`<path data-i="${i}" d="${line(l)}"/>`).join('')}</g><g class="rn"><text transform="translate(56 640) rotate(-90)" class="lk">ทะเลสาบสงขลา</text>${RN.map(([n,x,y,r])=>`<text transform="translate(${x} ${y}) rotate(${r})" dy="5">ถ.${n}</text>`).join('')}<g class="north" transform="translate(70 985)"><path d="M0-34L20 24L0 10Z"/><path d="M0-34L-20 24L0 10Z"/></g></g><path id="go"/>
-<g id="pins">${STOPS.map(s=>{ const x=XB(s.id),y=YB(s.id),z=MAPB[s.id][2], bx=x-2.7*z, by=y+(s.id==='03'?-6.3:s.id==='0X'?1.3:s.id==='05'?3.1:.9)*z; return `<g class="pin" data-id="${s.id}" role="button" tabindex="0" aria-label="${s.name}"><path class="scr" d="${scrib(x,y-1.4*z,3.35*z,z+x)}"/><rect class="hit" x="${x-3.6*z}" y="${y-5*z}" width="${7.2*z}" height="${7*z}"/><g transform="translate(${bx} ${by})"><g class="bd"><ellipse class="sd" cx="2" cy="5" rx="16" ry="15"/><circle class="dot" r="15"/><text class="num" y="6">${s.n}</text></g></g><text class="lab" x="${bx+20}" y="${by+6}">${s.short}</text></g>`; }).join('')}</g>
+svg.innerHTML=`<rect class="water" x="-1500" y="-1500" width="4000" height="4500"/><path class="land" d="M19.6-80L-300-1500H2500V3000H1200L390 1150H870V-80H22Z"/><image href="img/map.webp?v=29" x="-70" y="-80" width="940" height="1230" preserveAspectRatio="none"/>
+<g class="legs" aria-hidden="true">${legs.map((l,i)=>`<path data-i="${i}" d="${line(l)}"/>`).join('')}</g><g class="rn"><text transform="translate(70 610) rotate(-90)" class="lk">ทะเลสาบสงขลา</text>${RN.map(([n,x,y,r])=>`<text transform="translate(${x} ${y}) rotate(${r})" dy="5">ถ.${n}</text>`).join('')}<g class="north" transform="translate(70 985)"><path d="M0-34L20 24L0 10Z"/><path d="M0-34L-20 24L0 10Z"/></g></g><path id="go"/>
+<g id="pins">${STOPS.map(s=>{ const x=XB(s.id),y=YB(s.id),z=MAPB[s.id][2], bx=x-2.7*z, by=y+(s.id==='03'?-6.3:s.id==='0X'?1.3:s.id==='05'?3.1:.9)*z; return `<g class="pin" data-id="${s.id}" role="button" tabindex="0" aria-label="${s.name}"><rect class="hit" x="${x-3.6*z}" y="${y-5*z}" width="${7.2*z}" height="${7*z}"/><g transform="translate(${bx} ${by})"><g class="bd"><ellipse class="sd" cx="2" cy="5" rx="16" ry="15"/><circle class="dot" r="15"/><text class="num" y="6">${s.n}</text></g></g><text class="lab" x="${bx+20}" y="${by+6}">${s.short}</text></g>`; }).join('')}</g>
 <g id="me"><circle id="acc" r="0"/><path id="dir" d="M0-34L11-16H-11Z" style="display:none"/><circle class="aura" r="42"/><circle class="aura b" r="42"/><circle class="body" r="13"/></g>`;
 const me=$('#me');
 function place(p){ pos=p; me.setAttribute('transform',`translate(${p[0]} ${p[1]})`); if(!drag&&ready) view(); let s=null,d=1e9; for(const x of STOPS){ const q=dist(p,x.at); if(q<d){ d=q; s=x; } }
@@ -183,17 +180,16 @@ function view(c){ const on=inApp()&&follow; if(on){ const b=svg.getBoundingClien
 $('#zoom').onclick=()=>{ follow=!follow; view(); }; small.addEventListener('change',()=>{ document.body.classList.remove('app'); if(small.matches) setTab(tab); }); addEventListener('resize',()=>view());
 document.addEventListener('visibilitychange',()=>{ if(document.hidden&&A.playing) quiet(); }); addEventListener('pagehide',()=>quiet()); // ออกจากหน้าเว็บแล้วเพลงไม่ค้าง
 
-// ---------- หน้าปก: แตะคำเพื่อฟังเสียง แล้วพลิกเข้าเล่ม
+// ---------- หน้าปก: แตะคำเพื่อฟังเสียง แล้วเลื่อนเข้าเว็บ
 { const c=$('#cover'), cv=$('#cvw'), x=cv.getContext('2d'), H=[]; let raf=0, on=null, ot=0, lt=0;
-  const draw=t=>{ raf=requestAnimationFrame(draw); if(t-lt<33) return; lt=t; H.unshift(on?A.level():0); H.length=Math.min(H.length,107); x.clearRect(0,0,640,88); x.strokeStyle='#2b2721'; x.lineCap='round'; for(let i=0;i<107;i++){ const j=calm?0:Math.sin(i*2.3+Math.floor(t/260)*1.7)*1.1, h=Math.min(40,1.6+(H[i]||0)*240)+j*.6+(i%9===0?1.5:0); x.lineWidth=1.7+.5*Math.sin(i*1.9); x.globalAlpha=.55+.35*Math.sin(i*.8)**2; x.beginPath(); x.moveTo(637-i*6+j*.4,44-h); x.lineTo(637-i*6-j*.4,44+h); x.stroke(); } };
+  const draw=t=>{ raf=requestAnimationFrame(draw); if(t-lt<33) return; lt=t; H.unshift(on?A.level():0); H.length=Math.min(H.length,107); x.clearRect(0,0,640,88); x.fillStyle='#fff'; for(let i=0;i<107;i++){ const h=Math.min(42,1+(H[i]||0)*240); x.fillStyle=h>2?'#c0272d':'#fff'; x.fillRect(637-i*6,44-h,3,h*2); } };
   const hushW=()=>{ clearTimeout(ot); on?.classList.remove('on'); on=null; };
-  const show_=()=>{ if(c.open) return; quiet(); c.classList.remove('turn'); c.showModal(); $('#cvh').focus({preventScroll:true}); c.scrollTop=0; H.length=0; $('#cvm').textContent='แตะคำบนภาพ เพื่อฟังเสียงที่จดไว้'; raf=requestAnimationFrame(draw); };
-  const go=()=>{ if(!c.open||c.classList.contains('turn')) return; hushW(); if(A.ctx) A.hush(); const end=()=>{ cancelAnimationFrame(raf); c.close(); c.classList.remove('turn'); }; if(calm){ end(); return; } c.classList.add('turn'); setTimeout(end,960); };
+  const show_=()=>{ if(c.open) return; quiet(); c.classList.remove('out'); c.showModal(); $('#cvh').focus({preventScroll:true}); c.scrollTop=0; H.length=0; $('#cvm').textContent='แตะคำบนภาพ เพื่อฟังเสียงของเมือง'; raf=requestAnimationFrame(draw); };
+  const go=()=>{ if(!c.open||c.classList.contains('out')) return; hushW(); if(A.ctx) A.hush(); const end=()=>{ cancelAnimationFrame(raf); c.close(); c.classList.remove('out'); }; if(calm){ end(); return; } c.classList.add('out'); setTimeout(end,570); };
   $('#coverin').onclick=()=>{ A.arm(); go(); }; c.addEventListener('cancel',e=>{ e.preventDefault(); go(); });
-  c.querySelector('.art').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; const s=by[b.dataset.s], same=b===on; hushW(); A.arm(); A.hush(); if(same){ $('#cvm').textContent='แตะคำบนภาพ เพื่อฟังเสียงที่จดไว้'; return; } on=b; b.classList.add('on'); A.sound(s); $('#cvm').textContent='จดที่ '+s.short+' จุดที่ '+s.n; ot=setTimeout(()=>{ A.hush(); hushW(); },6500); };
+  c.querySelector('.art').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; const s=by[b.dataset.s], same=b===on; hushW(); A.arm(); A.hush(); if(same){ $('#cvm').textContent='แตะคำบนภาพ เพื่อฟังเสียงของเมือง'; return; } on=b; b.classList.add('on'); A.sound(s); $('#cvm').textContent='เสียงจากจุดที่ '+s.n+' '+s.short; ot=setTimeout(()=>{ A.hush(); hushW(); },6500); };
   for(const q of ['#tocover','#tocover2']) $(q).onclick=()=>{ scrollTo(0,0); show_(); };
   if(!location.hash&&!sessionStorage.getItem('ar')&&!sessionStorage.getItem('songkhla-again')) show_(); }
-$('.pw_').innerHTML='<path d="'+Array.from({length:60},(_,i)=>{ const h=2+22*Math.abs(Math.sin(i*.31)*Math.sin(i*.11+.4))+4*Math.abs(Math.sin(i*1.9)); return `M${5+i*4.9} ${30-h}V${30+h}`; }).join('')+'"/>';
 
 // ---------- เริ่ม
 let ht=0; setInterval(()=>{ const t=A.time(); if(A.playing&&!A.held&&A.cur&&!A.loading){ if(ht.s!==A.cur) ht={s:A.cur,n:0}; if(++ht.n===48&&!heard.has(A.cur.id)){ heard.add(A.cur.id); store.set({heard:[...heard]}); marks(); } } // ฟังครบ 12 วินาทีนับว่าฟังแล้ว
