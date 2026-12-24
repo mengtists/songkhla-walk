@@ -14,7 +14,7 @@ let appView='map', tab='home', sort='route', filter='all', lvl='peek', from='pee
 const GPS={on:false,text:''}, LOC={mode:'explore',base:STOPS[0],qr:null}, WALK={run:false,t:0,to:null};
 const TEAM=/[?&]team/.test(location.search)||location.hash==='#team';
 const inApp=()=>document.body.classList.contains('app'), wa=$('#walkapp');
-const nn=s=>s.n==='★'?'★':String(s.n).padStart(2,'0'), img=s=>`img/${s.id}.webp?v=53`;
+const nn=s=>s.n==='★'?'★':String(s.n).padStart(2,'0'), img=s=>`img/${s.id}.webp?v=54`;
 // ชื่อยาวตัดบรรทัดตามคำ ไม่ผ่ากลางคำ
 const CUT={'ห้องสมุดยับเอี่ยนฉ่อย':['ห้องสมุด','ยับเอี่ยนฉ่อย'],'โรงหนังสหภาพยนตร์':['โรงหนัง','สหภาพยนตร์'],'ศาลเจ้าพ่อหลักเมือง':['ศาลเจ้าพ่อ','หลักเมือง'],'ศาลเจ้าพ่อหลักเมืองสงขลา':['ศาลเจ้าพ่อ','หลักเมือง','สงขลา'],'ประตูเมืองเก่าสงขลา':['ประตูเมืองเก่า','สงขลา'],'ท่าเทียบเรือริมทะเลสาบ':['ท่าเทียบเรือ','ริมทะเลสาบ'],'วัดกลาง (วัดมัชฌิมาวาส)':['วัดกลาง','(วัดมัชฌิมาวาส)']}, nm=t=>(CUT[t]||t.split(' ')).map(x=>`<span class="nw">${x}</span>`).join(CUT[t]?'<wbr>':' ');
 
@@ -43,7 +43,7 @@ $$('[data-total]').forEach(e=>e.textContent=(total/1000).toFixed(1)); $$('[data-
 const line=l=>'M'+l.map(p=>P(...p)).join('L'), NS='http://www.w3.org/2000/svg', svg=$('#map');
 const RN=[['นครนอก',258,452,77],['นครใน',303,512,77],['นางงาม',511,447,78],['นางงาม',447,138,77],['ไทรบุรี',612,470,75],['สายบุรี',340,62,-9],['ยะหริ่ง',398,203,-13],['หนองจิก',420,330,-9],['ปัตตานี',480,602,-13],['ยะลา',610,672,-9],['พัทลุง',742,791,-9]];
 const YB=k=>MAPB[k][1], XB=k=>MAPB[k][0]; // อาคารอยู่ในภาพ img/map.webp แล้ว (work/mapr.py) ที่นี่วางเฉพาะป้ายและพื้นที่กด
-svg.innerHTML=`<rect class="water" x="-1500" y="-1500" width="4000" height="4500"/><path class="land" d="M19.6-80L-300-1500H2500V3000H1200L390 1150H870V-80H22Z"/><path class="land" d="M40-83H873V1153H425V900H760V20H40Z"/><image href="img/map.webp?v=53" x="-70" y="-80" width="940" height="1230" preserveAspectRatio="none"/>
+svg.innerHTML=`<rect class="water" x="-1500" y="-1500" width="4000" height="4500"/><path class="land" d="M19.6-80L-300-1500H2500V3000H1200L390 1150H870V-80H22Z"/><path class="land" d="M40-83H873V1153H425V900H760V20H40Z"/><image href="img/map.webp?v=54" x="-70" y="-80" width="940" height="1230" preserveAspectRatio="none"/>
 <g class="legs" aria-hidden="true">${legs.map((l,i)=>`<path data-i="${i}" d="${line(l)}"/>`).join('')}</g><g class="rn"><text transform="translate(70 610) rotate(-90)" class="lk">ทะเลสาบสงขลา</text>${RN.map(([n,x,y,r])=>`<text transform="translate(${x} ${y}) rotate(${r})" dy="5">ถ.${n}</text>`).join('')}<g class="north" transform="translate(70 985)"><path d="M0-34L20 24L0 10Z"/><path d="M0-34L-20 24L0 10Z"/></g></g><path id="go"/>
 <g id="pins">${STOPS.map(s=>{ const x=XB(s.id),y=YB(s.id),z=MAPB[s.id][2], bx=x-2.7*z, by=y+(s.id==='03'?-6.3:s.id==='0X'?1.3:s.id==='05'?3.1:.9)*z; return `<g class="pin" data-id="${s.id}" role="button" tabindex="0" aria-label="${s.name}"><rect class="hit" x="${x-3.6*z}" y="${y-5*z}" width="${7.2*z}" height="${7*z}"/><g transform="translate(${bx} ${by})"><g class="bd"><path class="hl_" d="M0-25A25 25 0 1 1-.1-25Z"/><ellipse class="sd" cx="2" cy="5" rx="16" ry="15"/>${s.n==='★'?'<path class="dot" d="M0-19L19 0L0 19L-19 0Z"/>':'<circle class="dot" r="15"/>'}<path class="sq" d="M-17-17H17V17H-17Z"/><text class="num" y="6">${s.n}</text><g class="ck"><circle cx="13" cy="-13" r="9"/><path d="M9-13l3 3 5-6"/></g></g></g><text class="lab" x="${bx+20}" y="${by+6}">${s.short}</text></g>`; }).join('')}</g>
 <g id="me"><circle id="acc" r="0"/><path id="dir" d="M0-34L11-16H-11Z" style="display:none"/><circle class="aura" r="42"/><circle class="aura b" r="42"/><circle class="body" r="13"/></g>`;
@@ -310,6 +310,6 @@ else if(location.hash&&location.hash.length>1&&small.matches===false) document.g
 addEventListener('hashchange',()=>{ const q=QR(location.hash), s=q||fromHash(); if(!s) return; if(q&&!GPS.on){ viaQR(q); mode('explore'); } if(s!==cur) select(s,{push:false}); if(q) openStop(q); });
 try{ const w=sessionStorage.getItem('songkhla-again'); if(w){ sessionStorage.removeItem('songkhla-again'); if(canGPS){ if(small.matches) setTab('map'); NAV.want=by[w]||null; startGPS(); } } }catch(e){ console.error(e); }
 if(A.dead) note('ระบบเสียงโหลดไม่สำเร็จ แผนที่และเรื่องเล่ายังอ่านได้',['โหลดใหม่',()=>location.reload(),'r'],['อ่านต่อ',null]); // ส่วน 3 มิติที่หายไปจะบอกตอนกดใช้ ไม่ขวางหน้าแรก
-(window.requestIdleCallback||setTimeout)(()=>{ const i=new Image(); i.src='img/map.webp?v=53'; i.decode?.().catch(()=>{}); });
+(window.requestIdleCallback||setTimeout)(()=>{ const i=new Image(); i.src='img/map.webp?v=54'; i.decode?.().catch(()=>{}); });
 document.documentElement.classList.add('ok');
 }

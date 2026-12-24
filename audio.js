@@ -60,7 +60,7 @@ const k=c.createDynamicsCompressor(), up=c.createGain(), lim=c.createDynamicsCom
   // ดนตรีขึ้นพร้อมกด คำร้องขึ้นที่ s.sing แล้วเสียงเครื่องยนต์หลบให้
   song(s){ const c=this.ctx,p=this.shot.all,g=c.createGain(),b=c.createBufferSource(); b.buffer=s.evBuf; g.gain.value=.68; b.connect(g); g.connect(this.fx); const u=c.currentTime+(s.sing||0); b.start(); p.gain.setValueAtTime(.42,c.currentTime); p.gain.setValueAtTime(.42,u-.25); p.gain.linearRampToValueAtTime(.28,u+.5); this.shot={all:{gain:{setTargetAtTime(...a){ p.gain.setTargetAtTime(...a); g.gain.setTargetAtTime(...a); }},disconnect(){ try{ b.stop(); }catch{} g.disconnect(); p.disconnect(); }}}; }
   cut(){ clearTimeout(this.ht); this.hush(); this.release(); }
-  sfx(s){ clearTimeout(this.ht); this.hold(); const n=s.evBuf?s.evBuf.duration:s.radar?s.radar.turn*s.radar.turns+3.5:s.scan?s.scan.len+3:{rain:4.2,plane:5.6,stone:4.2,gong:5.2,bell:6.4,light:4.4}[s.sfx]||3.6; this.ht=setTimeout(()=>this.cut(),n*1000); this.sound(s); if(s.evBuf) this.song(s); return s.evBuf||s.radar||s.scan?n:0; }
+  sfx(s){ clearTimeout(this.ht); this.hold(); const n=s.evBuf?s.evBuf.duration:s.radar?s.radar.turn*s.radar.turns+3.5:s.scan?s.scan.len+3:s.wat?watScore().end:{rain:4.2,plane:5.6,stone:4.2,gong:5.2,bell:6.4,light:4.4}[s.sfx]||3.6; this.ht=setTimeout(()=>this.cut(),n*1000); this.sound(s); if(s.evBuf) this.song(s); return s.evBuf||s.radar||s.scan||s.wat?n:0; }
   // โรงสีแดงอ่านตัวเองเป็นเพลง: เสียงเครื่องจักรทุ้มคลอ + โน้ตจากจุดบนอาคาร (radarScore)
   radar(s){ const o=this.room(s,.8),c=this.ctx,t0=c.currentTime+.03,r=s.radar,end=r.turn*r.turns,src=[],p=this.shot.all;
     const env=(g,t,v,a,d)=>{ g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(v,t+a); g.gain.exponentialRampToValueAtTime(.0003,t+a+d); }, osc=(to,type,f,t,v,a,d)=>{ const q=c.createOscillator(),g=c.createGain(); q.type=type; q.frequency.value=f; env(g,t,v,a,d); q.connect(g); g.connect(to); q.start(t); q.stop(t+a+d+.05); src.push(q); };
@@ -73,6 +73,22 @@ const k=c.createDynamicsCompressor(), up=c.createGain(), lim=c.createDynamicsCom
       if(k) osc(to,'sine',q.f*2,t+.5,v*.3,.01,1.3); }
     for(const f of [73.42,110,146.83,220,369.99]) osc(o,'triangle',f,t0+end-.1,.16,.5,2.9); // คอร์ดปิดเมื่อครบรอบ
     this.shot={all:{gain:p.gain,disconnect(){ src.forEach(q=>{ try{ q.stop(); }catch{} }); p.disconnect(); }}}; }
+  // วัดกลางอ่านตัวเองเป็นเพลง: แนวหลังคาเป็นขลุ่ยเสียงเดียวที่ไถลตามเส้นจริง ส่วนอื่นเป็นเครื่องไทยที่ดังเมื่อเส้นอ่านแตะ (watScore)
+  wat(s){ const o=this.room(s,.72),c=this.ctx,t0=c.currentTime+.03,W=watScore(),src=[],p=this.shot.all,pan=x=>{ const q=c.createStereoPanner?c.createStereoPanner():c.createGain(); if(q.pan) q.pan.value=Math.max(-.7,Math.min(.7,x)); q.connect(o); return q; }, px=e=>e.side?-e.z/3.2:e.x/2.4;
+    const osc=(to,type,f,t,v,a,d,f2)=>{ const q=c.createOscillator(),g=c.createGain(); q.type=type; q.frequency.setValueAtTime(f,t); if(f2) q.frequency.exponentialRampToValueAtTime(f2,t+d*.5); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(v,t+a); g.gain.exponentialRampToValueAtTime(.0003,t+a+d); q.connect(g); g.connect(to); q.start(t); q.stop(t+a+d+.05); src.push(q); };
+    // เครื่องเป่าและสี: เสียงต่อเนื่องเส้นเดียว เลื่อนไปหาโน้ตถัดไปเหมือนเลื่อนไปตามแนวหลังคา
+    const line=(k,type,h2,vol,vib,lp)=>{ const N=W.ev.filter(e=>e.k===k); if(!N.length) return; const a=c.createOscillator(),b=c.createOscillator(),g2=c.createGain(),e=c.createGain(),f=c.createBiquadFilter(),l=c.createOscillator(),lg=c.createGain(),to=pan(k==='flute'?0:k==='flute1'?-.4:.4); a.type=type; b.type='sine'; g2.gain.value=h2; f.type='lowpass'; f.frequency.value=lp; l.frequency.value=5.1; lg.gain.value=vib; l.connect(lg); lg.connect(a.detune); lg.connect(b.detune); a.connect(e); b.connect(g2); g2.connect(e); e.connect(f); f.connect(to); e.gain.value=0; a.frequency.value=N[0].f; b.frequency.value=N[0].f*2;
+      N.forEach((n,i)=>{ const t=t0+n.at, z=N[i+1], tie=z&&z.at-n.at<=n.dur+.02; a.frequency.setTargetAtTime(n.f,t,.035); b.frequency.setTargetAtTime(n.f*2,t,.035); e.gain.setTargetAtTime(vol,t,.045); e.gain.setTargetAtTime(vol*.72,t+n.dur*.5,.12); if(!tie) e.gain.setTargetAtTime(0,t+n.dur*.92,.14); if(k==='flute') this.noise(to,t,.09,vol*.3,n.f*3,2); }); const end=t0+N[N.length-1].at+2.5; for(const q of [a,b,l]){ q.start(t0); q.stop(end); src.push(q); } };
+    line('flute','triangle',.16,.2,9,3200); line('flute1','sawtooth',.05,.055,14,1500); line('flute2','triangle',.4,.05,0,4200);
+    for(const e of W.ev){ const t=t0+e.at; if(e.k.startsWith('flute')) continue; const to=pan(px(e));
+      if(e.k==='ranad'){ osc(to,'sine',e.f,t,.17,.002,.5); osc(to,'sine',e.f*3.98,t,.05,.001,.09); this.noise(to,t,.008,.12,2600,2); }
+      else if(e.k==='ching') for(const [f,v,d] of [[3120,.06,1.5],[4710,.045,1.1],[6890,.025,.6]]) osc(to,'sine',f,t,v,.001,d);
+      else if(e.k==='taphon'){ osc(to,'sine',e.f*1.7,t,.62,.003,.42,e.f*.92); this.noise(to,t,.03,.3,900,.9); osc(to,'triangle',e.f*3.1,t,.07,.002,.12); }
+      else if(e.k==='gong'){ osc(to,'sine',e.f,t,.26,.004,2.4); osc(to,'sine',e.f*2.02,t,.09,.003,1.4); osc(to,'triangle',e.f*2.98,t,.03,.002,.6); }
+      else if(e.k==='krap'){ this.noise(to,t,.018,.16,2300,3); this.noise(to,t+.02,.012,.08,3100,3); }
+      else for(const [r,v,d] of [[1,.32,5.5],[2,.2,4.4],[2.4,.13,3.4],[3,.1,2.6],[4,.09,2],[5.34,.05,1.2],[8,.03,.7]]) osc(to,'sine',e.f*r,t,v*(e.f>200?.45:1),.004,d*(e.f>200?.6:1)); }
+    for(const f of [73.42,146.83]) osc(o,'sine',f,t0+W.bell+.02,.16,.4,5);
+    this.shot={all:{gain:p.gain,disconnect(){ src.forEach(q=>{ try{ q.stop(); }catch{} }); p.disconnect(); }}}; }
   // ฝนที่ห้องสมุด: ปูเสียงฝนเบา ๆ ไว้ แล้วรอ drop() จากภาพ หยดน้ำแตะเส้นเมื่อไรจึงดังเมื่อนั้น
   rainbed(s){ const o=this.room(s,.8),c=this.ctx,t=c.currentTime+.03,n=s.scan.len,p=this.shot.all,G=v=>{ const g=c.createGain(); g.gain.value=v; return g; };
     const b=c.createBuffer(2,c.sampleRate*4,c.sampleRate); for(let h=0;h<2;h++){ const x=b.getChannelData(h); let y=0; for(let i=0;i<x.length;i++){ const w=Math.random()*2-1; y+=.12*(w-y); x[i]=y*1.6+w*.16; } }
@@ -82,7 +98,7 @@ const k=c.createDynamicsCompressor(), up=c.createGain(), lim=c.createDynamicsCom
   // หนึ่งหยด = แก้วหนึ่งใบ: ไซน์คู่แปดล่างให้ความอุ่น ไซน์หลักให้ทำนอง ฮาร์มอนิกบนจาง ๆ ให้ความใส
   drop(f,v,x){ const g=this.glass,c=this.ctx; if(!g||this.shot!==g.me) return; const t=c.currentTime+.005,to=c.createStereoPanner?c.createStereoPanner():c.createGain(); if(to.pan) to.pan.value=Math.max(-.75,Math.min(.75,x)); to.connect(g.i);
     for(const [h,a,at,d] of [[.5,.2,.03,2.3],[1,.24,.018,1.9],[2,.02,.01,1],[4,.022,.003,.35]]){ const q=c.createOscillator(),e=c.createGain(); q.frequency.value=f*h*(1+(Math.random()-.5)*.0016); e.gain.setValueAtTime(0,t); e.gain.linearRampToValueAtTime(a*v,t+at); e.gain.exponentialRampToValueAtTime(.0003,t+at+d); q.connect(e); e.connect(to); q.start(t); q.stop(t+at+d+.03); if(h===.5) q.onended=()=>to.disconnect(); } }
-  sound(s){ if(s.radar) return this.radar(s); if(s.scan) return this.rainbed(s); const o=this.room(s,.8),t=this.ctx.currentTime+.03,T=(...a)=>this.tone(o,...a),N=(...a)=>this.noise(o,...a),R=Math.random; ({
+  sound(s){ if(s.wat) return this.wat(s); if(s.radar) return this.radar(s); if(s.scan) return this.rainbed(s); const o=this.room(s,.8),t=this.ctx.currentTime+.03,T=(...a)=>this.tone(o,...a),N=(...a)=>this.noise(o,...a),R=Math.random; ({
     gate(){ N(t,1.5,.5,300,4,520); T(t,92,1.4,.16,'sawtooth',128); T(t+1.45,62,.5,.7); N(t+1.45,.2,.6,240); },
     plane(){ for(const f of [82,85,88]) T(t,f,5,.13,'sawtooth',f*.86); N(t,5,.3,260,.8,170); },
     steam(){ N(t,2.2,.7,3200,.6,900); T(t+.3,196,1.8,.12,'triangle'); T(t+.3,293.66,1.8,.1,'triangle'); },
