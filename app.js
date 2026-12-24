@@ -14,7 +14,7 @@ let appView='map', tab='home', sort='route', filter='all', lvl='peek', from='pee
 const GPS={on:false,text:''}, LOC={mode:'explore',base:STOPS[0],qr:null}, WALK={run:false,t:0,to:null};
 const TEAM=/[?&]team/.test(location.search)||location.hash==='#team';
 const inApp=()=>document.body.classList.contains('app'), wa=$('#walkapp');
-const nn=s=>s.n==='★'?'★':String(s.n).padStart(2,'0'), img=s=>`img/${s.id}.webp?v=52`;
+const nn=s=>s.n==='★'?'★':String(s.n).padStart(2,'0'), img=s=>`img/${s.id}.webp?v=53`;
 // ชื่อยาวตัดบรรทัดตามคำ ไม่ผ่ากลางคำ
 const CUT={'ห้องสมุดยับเอี่ยนฉ่อย':['ห้องสมุด','ยับเอี่ยนฉ่อย'],'โรงหนังสหภาพยนตร์':['โรงหนัง','สหภาพยนตร์'],'ศาลเจ้าพ่อหลักเมือง':['ศาลเจ้าพ่อ','หลักเมือง'],'ศาลเจ้าพ่อหลักเมืองสงขลา':['ศาลเจ้าพ่อ','หลักเมือง','สงขลา'],'ประตูเมืองเก่าสงขลา':['ประตูเมืองเก่า','สงขลา'],'ท่าเทียบเรือริมทะเลสาบ':['ท่าเทียบเรือ','ริมทะเลสาบ'],'วัดกลาง (วัดมัชฌิมาวาส)':['วัดกลาง','(วัดมัชฌิมาวาส)']}, nm=t=>(CUT[t]||t.split(' ')).map(x=>`<span class="nw">${x}</span>`).join(CUT[t]?'<wbr>':' ');
 
@@ -43,7 +43,7 @@ $$('[data-total]').forEach(e=>e.textContent=(total/1000).toFixed(1)); $$('[data-
 const line=l=>'M'+l.map(p=>P(...p)).join('L'), NS='http://www.w3.org/2000/svg', svg=$('#map');
 const RN=[['นครนอก',258,452,77],['นครใน',303,512,77],['นางงาม',511,447,78],['นางงาม',447,138,77],['ไทรบุรี',612,470,75],['สายบุรี',340,62,-9],['ยะหริ่ง',398,203,-13],['หนองจิก',420,330,-9],['ปัตตานี',480,602,-13],['ยะลา',610,672,-9],['พัทลุง',742,791,-9]];
 const YB=k=>MAPB[k][1], XB=k=>MAPB[k][0]; // อาคารอยู่ในภาพ img/map.webp แล้ว (work/mapr.py) ที่นี่วางเฉพาะป้ายและพื้นที่กด
-svg.innerHTML=`<rect class="water" x="-1500" y="-1500" width="4000" height="4500"/><path class="land" d="M19.6-80L-300-1500H2500V3000H1200L390 1150H870V-80H22Z"/><image href="img/map.webp?v=52" x="-70" y="-80" width="940" height="1230" preserveAspectRatio="none"/>
+svg.innerHTML=`<rect class="water" x="-1500" y="-1500" width="4000" height="4500"/><path class="land" d="M19.6-80L-300-1500H2500V3000H1200L390 1150H870V-80H22Z"/><path class="land" d="M40-83H873V1153H425V900H760V20H40Z"/><image href="img/map.webp?v=53" x="-70" y="-80" width="940" height="1230" preserveAspectRatio="none"/>
 <g class="legs" aria-hidden="true">${legs.map((l,i)=>`<path data-i="${i}" d="${line(l)}"/>`).join('')}</g><g class="rn"><text transform="translate(70 610) rotate(-90)" class="lk">ทะเลสาบสงขลา</text>${RN.map(([n,x,y,r])=>`<text transform="translate(${x} ${y}) rotate(${r})" dy="5">ถ.${n}</text>`).join('')}<g class="north" transform="translate(70 985)"><path d="M0-34L20 24L0 10Z"/><path d="M0-34L-20 24L0 10Z"/></g></g><path id="go"/>
 <g id="pins">${STOPS.map(s=>{ const x=XB(s.id),y=YB(s.id),z=MAPB[s.id][2], bx=x-2.7*z, by=y+(s.id==='03'?-6.3:s.id==='0X'?1.3:s.id==='05'?3.1:.9)*z; return `<g class="pin" data-id="${s.id}" role="button" tabindex="0" aria-label="${s.name}"><rect class="hit" x="${x-3.6*z}" y="${y-5*z}" width="${7.2*z}" height="${7*z}"/><g transform="translate(${bx} ${by})"><g class="bd"><path class="hl_" d="M0-25A25 25 0 1 1-.1-25Z"/><ellipse class="sd" cx="2" cy="5" rx="16" ry="15"/>${s.n==='★'?'<path class="dot" d="M0-19L19 0L0 19L-19 0Z"/>':'<circle class="dot" r="15"/>'}<path class="sq" d="M-17-17H17V17H-17Z"/><text class="num" y="6">${s.n}</text><g class="ck"><circle cx="13" cy="-13" r="9"/><path d="M9-13l3 3 5-6"/></g></g></g><text class="lab" x="${bx+20}" y="${by+6}">${s.short}</text></g>`; }).join('')}</g>
 <g id="me"><circle id="acc" r="0"/><path id="dir" d="M0-34L11-16H-11Z" style="display:none"/><circle class="aura" r="42"/><circle class="aura b" r="42"/><circle class="body" r="13"/></g>`;
@@ -52,14 +52,15 @@ function place(p){ pos=p; me.setAttribute('transform',`translate(${p[0]} ${p[1]}
 function toMap(x,y){ const r=svg.createSVGPoint(); r.x=x; r.y=y; const q=r.matrixTransform(svg.getScreenCTM().inverse()); return [q.x,q.y]; }
 // มุมมอง: กึ่งกลางและความกว้างเป็นหน่วยแผนที่ จุดที่มองอยู่กลางพื้นที่ที่แผงด้านล่างไม่บัง
 var follow=true; const VB={x:410,y:510,w:0}; let vraf=0;
-const box=()=>{ const b=svg.getBoundingClientRect(), sv=inApp()&&lvl!=='full'?sheetPx(lvl):0, top=inApp()?52:96; return b.width?{w:b.width,h:b.height,k:Math.max(.2,(top+b.height-sv)/2/b.height),free:Math.max(120,b.height-sv-top)}:null; };
+const box=()=>{ const b=svg.getBoundingClientRect(), sv=inApp()&&lvl!=='full'?sheetPx(lvl):0, top=inApp()?20:96; return b.width?{w:b.width,h:b.height,k:Math.max(.2,(top+b.height-sv)/2/b.height),free:Math.max(120,b.height-sv-top)}:null; };
 function draw(){ const b=box(); if(!b) return; const h=VB.w*b.h/b.w; VB.x=Math.max(-20,Math.min(840,VB.x)); VB.y=Math.max(0,Math.min(1120,VB.y)); svg.setAttribute('viewBox',`${(VB.x-VB.w/2).toFixed(1)} ${(VB.y-h*b.k).toFixed(1)} ${VB.w.toFixed(1)} ${h.toFixed(1)}`); const s=b.w/VB.w; svg.classList.toggle('near',s>.62); svg.style.setProperty('--z',Math.max(1,Math.min(2.1,.8/s))); }
 function fly(t){ cancelAnimationFrame(vraf); const a={...VB}, t0=performance.now(), go=n=>{ const k=calm||!a.w?1:Math.min(1,(n-t0)/280), e=1-(1-k)**3; for(const q in t) VB[q]=a[q]+(t[q]-a[q])*e; draw(); if(k<1) vraf=requestAnimationFrame(go); }; go(calm||!a.w?1e12:t0); }
 const fitW=()=>{ const b=box(); return b?Math.max(790,960*b.w/b.free):800; };
-function view(c){ const b=box(); if(!b) return; if(!inApp()&&VB.w>=0&&(!VB.w||VB.w>fitW()*.9)){ whole(); follow=true; return; } const p=c||(here()||WALK.run||drag?pos:cur.at); fly({x:p[0],y:p[1],w:inApp()?Math.min(fitW(),b.w/.83):VB.w}); }
+function view(c){ const b=box(); if(!b) return; if(!inApp()&&VB.w>=0&&(!VB.w||VB.w>fitW()*.9)){ whole(); follow=true; return; } const p=c||(here()||WALK.run||drag?pos:cur.at); fly({x:p[0],y:p[1],w:inApp()?Math.min(fitW(),b.w/.72):VB.w}); }
 function whole(){ follow=false; fly({x:inApp()?432:405,y:505,w:fitW()*(inApp()?1.06:1)}); }
 function zoomBy(k,x,y){ const b=box(); if(!b) return; const w=Math.max(170,Math.min(fitW()*1.15,VB.w/k)); if(x!==undefined){ const p=toMap(x,y), f=w/VB.w; VB.x=p[0]+(VB.x-p[0])*f; VB.y=p[1]+(VB.y-p[1])*f; VB.w=w; draw(); } else fly({w}); }
-$('#zin').onclick=()=>zoomBy(1.5); $('#zout').onclick=()=>zoomBy(1/1.5); $('#zoom').onclick=whole; $('#cen').onclick=()=>{ follow=true; view(); };
+$('#zin').onclick=()=>zoomBy(1.5); $('#zout').onclick=()=>zoomBy(1/1.5); $('#zoom').onclick=()=>{ if(!inApp()||VB.w<fitW()*.97) whole(); else { follow=true; view(); } }; $('#cen').onclick=()=>{ follow=true; view(); };
+let tap2=0; svg.addEventListener('pointerup',e=>{ if(moved||e.target.closest('.pin')||LOC.mode==='sim') return; const n=performance.now(); if(n-tap2<320){ tap2=0; follow=false; zoomBy(1.6,e.clientX,e.clientY); } else tap2=n; });
 const pts=new Map(); let gap0=0, moved=false, p0=null;
 svg.addEventListener('pointerdown',e=>{ cancelAnimationFrame(vraf); pts.set(e.pointerId,[e.clientX,e.clientY]); p0=[e.clientX,e.clientY]; if(pts.size===1){ moved=false; if(LOC.mode==='sim'&&!e.target.closest('.pin')){ const m=toMap(e.clientX,e.clientY), s=VB.w/svg.clientWidth; drag=dist(m,pos)<34*s; } } else { drag=false; const [a,b]=[...pts.values()]; gap0=Math.hypot(a[0]-b[0],a[1]-b[1]); } });
 svg.addEventListener('pointermove',e=>{ const q=pts.get(e.pointerId); if(!q) return; const n=[e.clientX,e.clientY]; if(!moved&&Math.hypot(n[0]-p0[0],n[1]-p0[1])>7){ moved=true; try{ svg.setPointerCapture(e.pointerId); }catch{} } if(!moved) return; pts.set(e.pointerId,n);
@@ -71,19 +72,20 @@ svg.addEventListener('click',e=>{ if(moved) return; const pin=e.target.closest('
 svg.addEventListener('keydown',e=>{ const p=e.target.closest('.pin'); if(p&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); select(by[p.dataset.id]); } if(e.key==='+'||e.key==='=') zoomBy(1.4); if(e.key==='-') zoomBy(1/1.4); });
 svg.addEventListener('focusin',e=>{ const p=e.target.closest('.pin'); if(p&&p.matches(':focus-visible')){ follow=false; const s=by[p.dataset.id]; fly({x:s.at[0],y:s.at[1]}); } });
 function near([s,d]){ if(d<34&&s!==GPS.zone) enter(s); else { if(d>60) leave(); path(); } ui(); }
-const path=()=>$('#go').setAttribute('d',line([pos,...route(snap(pos).q,cur.at)]));
+const path=()=>$('#go').setAttribute('d',far(cur)<15?'':line([pos,...route(snap(pos).q,cur.at),cur.pin]));
 
 // ---------- แยกตำแหน่งจริงออกจากตำแหน่งสมมติ
 // explore = ยังไม่ใช้ตำแหน่ง วัดระยะจากจุดอ้างอิง   sim = ตัวเดินจำลอง   ask/live/weak/denied/none/away = ตำแหน่งจริง
-const OKAC=35; // ความคลาดเคลื่อนสูงสุด (เมตร) ที่ยอมบอกว่า "ถึงแล้ว"
+const GOAC=60, OKAC=35; // เกิน GOAC ไม่ใช้เลย ระหว่างสองค่านี้เพลงและการนำทางทำงาน แต่บอกว่า "น่าจะ"
+// // ความคลาดเคลื่อนสูงสุด (เมตร) ที่ยอมบอกว่า "ถึงแล้ว"
 const here=()=>GPS.on&&!!GPS.p, sure=()=>here()&&!GPS.shift&&GPS.ac<=OKAC&&performance.now()-GPS.seen<45000;
 const arrived=s=>sure()&&GPS.zone===s&&GPS.inz;
 function mode(m){ LOC.mode=m; const c=document.body.classList; c.toggle('sim',m==='sim'); c.toggle('gps',GPS.on); if(m!=='sim'&&!GPS.on){ stopWalk(); place([...LOC.base.at]); } $('#simb')?.setAttribute('aria-pressed',m==='sim'); marks(); if(follow&&ready) view(); ui(); }
 let farKey='', farC={}; const far=(s,p=pos)=>{ const k=p.join(); if(p===pos){ if(farKey!==k){ farKey=k; farC={}; } return farC[s.id]??=far_(s,p); } return FC[k+s.id]??=far_(s,p); }, FC={}, far_=(s,p)=>{ const n=snap(p); return m(len(route(n.q,s.at))+n.d); }, mins=d=>Math.max(1,Math.ceil(d/65)), metre=d=>d<1000?`${Math.max(5,Math.round(d/5)*5)} ม.`:`${(d/1000).toFixed(1)} กม.`;
-const fromT=()=>here()&&!GPS.shift?'ห่างจากคุณ':LOC.mode==='sim'||GPS.shift?'จากตัวเดินจำลอง':'จาก'+(LOC.base===STOPS[0]?'ประตูเมือง':LOC.base.short);
+const fromT=()=>here()&&!GPS.shift?'ห่างจากคุณ':GPS.shift?'จากจุดทดลอง':LOC.mode==='sim'?'จากตัวเดินจำลอง':'จาก'+(LOC.base===STOPS[0]?'ประตูเมือง':LOC.base.short);
 function where(s){ const d=far(s); if(arrived(s)) return 'คุณอยู่ที่นี่แล้ว'; if(d<15&&!here()) return LOC.mode==='sim'?'ตัวเดินจำลองอยู่ที่นี่ ไม่ใช่ตำแหน่งจริง':LOC.qr===s?'คุณสแกนป้ายของที่นี่':'จุดเริ่มของเส้นทางแนะนำ'; return `${fromT()} ${metre(d)} · เดินประมาณ ${mins(d)} นาที`; }
 const short=s=>{ const d=far(s); return arrived(s)?'คุณอยู่ที่นี่':d<15&&!here()?(LOC.mode==='sim'?'ตัวเดินจำลอง':'จุดเริ่ม'):metre(d); };
-function locText(){ const m=LOC.mode; if(GPS.on){ if(!GPS.p) return 'กำลังหาตำแหน่งของคุณ'; const a=`±${Math.round(GPS.ac)} ม.`; if(GPS.shift) return `ทดสอบ GPS ${a} · ไม่ใช่ตำแหน่งจริง`; if(performance.now()-GPS.seen>45000) return 'สัญญาณตำแหน่งขาดไป กำลังรอ'; if(GPS.ac>OKAC) return `สัญญาณตำแหน่งอ่อน ${a}`; return GPS.zone&&arrived(GPS.zone)?`ถึง${GPS.zone.short}แล้ว ${a}`:`ตำแหน่งจริง ${a} · ใกล้${GPS.n?.short||''} ${Math.round(GPS.near)} ม.`; }
+function locText(){ const m=LOC.mode; if(GPS.on){ if(!GPS.p) return 'กำลังหาตำแหน่งของคุณ'; const a=`±${Math.round(GPS.ac)} ม.`; if(GPS.shift) return `ทดลอง GPS ${a} · จุดเริ่มย้ายมาที่ประตูเมือง`; if(performance.now()-GPS.seen>45000) return 'สัญญาณตำแหน่งขาดไป กำลังรอ'; if(GPS.ac>OKAC) return `สัญญาณตำแหน่งอ่อน ${a}`; return GPS.zone&&arrived(GPS.zone)?`ถึง${GPS.zone.short}แล้ว ${a}`:`ตำแหน่งจริง ${a} · ใกล้${GPS.n?.short||''} ${Math.round(GPS.near)} ม.`; }
   return {sim:'เดินจำลอง · ไม่ใช่ตำแหน่งจริง',denied:'ยังไม่ได้รับอนุญาตให้ใช้ตำแหน่ง · สำรวจต่อได้',none:'อ่านตำแหน่งไม่ได้ · สำรวจต่อได้',away:'คุณอยู่นอกพื้นที่เดิน · สำรวจต่อได้'}[m]||'โหมดสำรวจ · ยังไม่ได้ใช้ตำแหน่งจริง'; }
 
 // ---------- ความคืบหน้า: นับแบบเดียวกันทุกหน้า 10 จุดหลัก และจุดพิเศษแยก
@@ -100,7 +102,7 @@ function show(){ const s=cur, g=GUIDE[s.id]; stopSay();
   $$('#strip button').forEach(b=>{ const on=b.dataset.id===s.id; b.setAttribute('aria-current',on); if(on){ const c=$('#strip'); c.scrollTo({left:b.offsetLeft-c.clientWidth/2+b.clientWidth/2,behavior:calm?'auto':'smooth'}); } });
   marks(); }
 function marks(){ const g=suggest(); $$('.pin').forEach(p=>{ const s=by[p.dataset.id], on=s===cur; p.classList.toggle('on',on); p.classList.toggle('seen',heard.has(s.id)); p.classList.toggle('nx',!g.done&&s===g.next); p.classList.toggle('off',!pass_(s)); p.setAttribute('aria-label',`${s.name}${heard.has(s.id)?' ฟังแล้ว':' ยังไม่ได้ฟัง'}${on?' กำลังเลือก':''}`); }); $$('#strip button').forEach(b=>b.classList.toggle('seen',heard.has(b.dataset.id)));
-  path(); $('#sdist').textContent=where(cur); $('#godist').textContent=where(cur); $$('[data-prog]').forEach(e=>e.textContent=prog());
+  path(); $('#sdist').textContent=where(cur).replace('เดินประมาณ','เดิน'); $('#godist').textContent=where(cur); $$('[data-prog]').forEach(e=>e.textContent=prog());
   const opt=(s,t)=>`<button data-id="${s.id}"><img src="${img(s)}" alt="" width="99" height="75" loading="lazy"><span><small>${t}</small><b>${s.short}</b></span><em>เดิน ${mins(far(s,cur.at))} นาที</em></button>`; $('#then').innerHTML=opt(g.next,g.done?'ฟังครบแล้ว เดินซ้ำตามเส้นทาง':'แนะนำต่อไป')+(g.near!==g.next?opt(g.near,'ใกล้ที่นี่ที่สุด'):''); rows(); }
 $('#then').onclick=e=>{ const b=e.target.closest('button'); if(b) goStop(by[b.dataset.id]); };
 // เลือก = ดูข้อมูล ยังไม่มีเสียง เพลงที่เล่นอยู่เล่นต่อในแถบล่าง
@@ -131,7 +133,7 @@ $('#prime').onclick=()=>primary()[2]();
 function ui(){ const p=A.playing, on=A.cur===cur, here_=p&&on, L=p&&A.loading, c=document.body.classList; c.toggle('playing',!!p&&!L);
   $('#nmute').hidden=!A.cur||!(p||A.pos>0); $('#nmute').classList.toggle('off',!p); $('#nmute span').textContent=p?'พักเพลง':'เล่นต่อ'; $('#nmute').setAttribute('aria-label',p?'พักเพลง':'เล่นเพลงต่อ');
   const see=on&&(seen.has('hear')||seen.has('prime'))&&(wide()||inApp()); c.toggle('mini',!NAV.on&&!!A.cur&&(p||A.pos>0)&&!see); $('#ply').setAttribute('aria-label',p?'พักเพลง':'เล่นเพลงต่อ'); if(A.cur){ $('#pt').textContent=A.cur.short; $('#ps').textContent=(L?'กำลังโหลดเสียง':p?'กำลังเล่น':'พักไว้')+' · '+A.cur.movement; }
-  const [t,d]=primary(); $('#prime span').textContent=t; $('#prime path').setAttribute('d',d); $('#hear').classList.toggle('is',here_); $('#hear').setAttribute('aria-label',here_?'พักเพลง':on&&A.pos>0?'เล่นเพลงต่อ':'เล่นเพลง');
+  const [t,d]=primary(); $('#prime span').textContent=t; $('#prime').setAttribute('aria-label',t); $('#prime path').setAttribute('d',d); $('#hear').classList.toggle('is',here_); $('#hear').setAttribute('aria-label',here_?'พักเพลง':on&&A.pos>0?'เล่นเพลงต่อ':'เล่นเพลง');
   $('#pst').textContent=A.err===cur.id&&!p?'โหลดเสียงไม่สำเร็จ':here_?(L?'กำลังโหลดเสียง':'กำลังเล่น'):on&&A.pos>0?'พักเพลงไว้':heard.has(cur.id)?'ฟังแล้ว':'ยังไม่ได้ฟัง'; time(); status(); media(); }
 function time(){ const t=A.time(); $('#mp').style.width=t/64*100+'%'; const v=A.cur===cur?t:0; if(document.activeElement!==$('#seek')||A.playing) $('#seek').value=v; $('#seek').setAttribute('aria-valuetext',clock(v)+' จาก 1:04'); $('#tm').textContent=clock(v)+' / 1:04'; const n=v/64*96; $('#bars').querySelectorAll('i').forEach((b,i)=>b.classList.toggle('past',i<n)); }
 function status(){ const t=locText(); $$('[data-loc]').forEach(e=>{ if(e.textContent!==t) e.textContent=t; }); $('#atitle').textContent=appView==='stop'?cur.short:appView==='list'?'สถานที่':'แผนที่'; $$('.gps_').forEach(b=>{ b.setAttribute('aria-pressed',GPS.on); b.querySelector('span').textContent=GPS.on?'เลิกใช้':'ใช้ตำแหน่ง'; }); }
@@ -177,16 +179,16 @@ function startGPS(shift){ if(GPS.on) return; LOC.qr=null; Object.assign(GPS,{on:
 function stopGPS(m='explore'){ if(!GPS.on) return; clearTimeout(GPS.wait); navigator.geolocation.clearWatch(GPS.id); GPS.lock?.release().catch(()=>{}); document.removeEventListener('visibilitychange',GPS.vis); Object.assign(GPS,{on:false,p:null,zone:null,shift:null,lock:null}); mode(m); }
 function fix(g){ if(!GPS.on) return; if(!GPS.p){ note(); store.set({loc:1}); } let {latitude:la,longitude:ln,accuracy:ac,heading:hd}=g.coords, me_=[la,ln];
   if(GPS.shift===true){ const b=LL(STOPS[0]); GPS.shift=[b[0]-la,b[1]-ln]; } if(GPS.shift) me_=[la+GPS.shift[0],ln+GPS.shift[1]];
-  const off=Math.min(...STOPS.map(s=>metres(me_,LL(s)))); if(off>1200){ stopGPS('away'); note(`คุณอยู่ห่างจากเมืองเก่าสงขลาราว ${Math.round(off/1000).toLocaleString('th-TH')} กิโลเมตร ฟังและสำรวจจากที่นี่ได้ทุกจุด`,['สำรวจแผนที่ต่อ',explore,'r'],['เดินจำลอง',sim],...(TEAM?[['ทดสอบ GPS จากตรงนี้',()=>startGPS(true)]]:[])); return; }
+  const off=Math.min(...STOPS.map(s=>metres(me_,LL(s)))); if(off>1200){ stopGPS('away'); note(`คุณอยู่ห่างจากเมืองเก่าสงขลาราว ${Math.round(off/1000).toLocaleString('th-TH')} กิโลเมตร ลองเดินจริงได้โดยย้ายจุดเริ่มมาไว้ที่ประตูเมือง`,['ลองเดินด้วย GPS จากตรงนี้',()=>startGPS(true),'r'],['เดินจำลอง',sim],['สำรวจแผนที่ต่อ',explore]); return; }
   // กรองตำแหน่ง (Kalman): เชื่อค่าใหม่ตามความแม่นยำที่ดาวเทียมบอก ตัดค่าที่กระโดดเกินความเร็วคนเดิน
   const now=performance.now(), sp=g.coords.speed>=0?g.coords.speed:null, gap=Math.min(20,(now-(GPS.at||now))/1000); GPS.ac=ac; GPS.seen=now; if(GPS.p){ const jump=metres(me_,GPS.p); if((ac>90||jump>Math.max(25,ac*1.5,gap*6))&&(GPS.bad=(GPS.bad||0)+1)<4){ gpsUI(); return; } } GPS.bad=0; GPS.at=now;
   const first=!GPS.p, r2=Math.max(3,ac)**2, v2=GPS.p?GPS.v+((sp===null?1.2:Math.max(.25,sp))**2)*Math.max(.2,gap)*1.6+Math.max(0,metres(me_,GPS.p)-ac)**2:1e9, k=v2/(v2+r2); GPS.v=(1-k)*v2; GPS.p=GPS.p?GPS.p.map((v,i)=>v+(me_[i]-v)*k):me_; const D=STOPS.map(s=>[s,metres(GPS.p,LL(s))]).sort((a,b)=>a[1]-b[1]), [n,d]=D[0], R=(n.radius||22)+Math.min(ac,20)*.4, z=GPS.zone, zd=z?metres(GPS.p,LL(z)):1e9;
   const px=toPx(...GPS.p), q=snap(px); place(q.d*M_PER_PX<14?q.q:px); $('#acc').setAttribute('r',Math.min(160,ac/M_PER_PX)); const ar_=$('#dir'); ar_.style.display=hd>=0&&g.coords.speed>.4?'':'none'; ar_.setAttribute('transform',`rotate(${hd||0})`);
-  const ok=ac<=OKAC; GPS.n=n; GPS.near=d; GPS.R=R;
+  const ok=ac<=GOAC; GPS.n=n; GPS.near=d; GPS.R=R;
   if(ok&&d<R&&n!==z&&(!z||zd>d+6)) enter(n); // เข้าเขตอาคารใหม่ เสียงเปลี่ยนเอง เฉพาะเมื่อตำแหน่งแม่นพอ
   { const zd2=GPS.zone?metres(GPS.p,LL(GPS.zone)):1e9; GPS.inz=zd2<R+6; if(GPS.zone&&!manual) away(zd2-R); }
-  $('#sdist').textContent=$('#godist').textContent=where(cur); if(NAV.on) NAV.update(pos,{course:hd>=0?hd*Math.PI/180:null,speed:sp,live:true,test:!!GPS.shift,radius:ok?R:0,text:ok?null:'สัญญาณตำแหน่งอ่อน รอให้แม่นขึ้นก่อนบอกว่าถึง'}); else if(first&&NAV.want){ const s=NAV.want; NAV.want=null; openNav(s); } if(performance.now()-(GPS.mk||0)>4000||first){ GPS.mk=performance.now(); marks(); } gpsUI(); ui(); }
-function gpsUI(){ if(!GPS.on){ NAV.status(LOC.mode==='sim'?'เดินจำลอง':''); return; } const old=!GPS.seen||performance.now()-GPS.seen>45000, ac=Math.round(GPS.ac||0); NAV.status(old?'รอสัญญาณ GPS':`${GPS.shift?'ทดสอบ GPS':'GPS'}${ac>OKAC?' อ่อน':''} ±${ac} ม.`,old||ac>OKAC); }
+  $('#godist').textContent=where(cur); $('#sdist').textContent=where(cur).replace('เดินประมาณ','เดิน'); if(NAV.on) NAV.update(pos,{course:hd>=0?hd*Math.PI/180:null,speed:sp,live:true,test:!!GPS.shift,radius:ok?R:0,rough:ac>OKAC,text:ok?null:'สัญญาณตำแหน่งอ่อน รอให้แม่นขึ้นก่อนบอกว่าถึง'}); else if(first&&NAV.want){ const s=NAV.want; NAV.want=null; openNav(s); } if(performance.now()-(GPS.mk||0)>4000||first){ GPS.mk=performance.now(); marks(); } gpsUI(); ui(); }
+function gpsUI(){ if(!GPS.on){ NAV.status(LOC.mode==='sim'?'เดินจำลอง':''); return; } const old=!GPS.seen||performance.now()-GPS.seen>45000, ac=Math.round(GPS.ac||0); NAV.status(old?'รอสัญญาณ GPS':`${GPS.shift?'ทดลอง GPS':'GPS'}${ac>OKAC?' อ่อน':''} ±${ac} ม.`,old||ac>OKAC); }
 setInterval(()=>{ if(GPS.on){ status(); if(NAV.on) gpsUI(); } },3000);
 function again(){ try{ sessionStorage.setItem('songkhla-again',NAV.want?.id||'-'); }catch{} location.reload(); } // Safari จำคำตอบเดิมจนกว่าจะโหลดหน้าใหม่
 // เดินถึง: เพลงของที่นั่นเริ่มเอง / เดินจากมา: เบาลงแล้วพัก
@@ -217,7 +219,7 @@ async function openNav(s,simulate){ if(opening) return; stopSay(); A.arm(); note
   if(!GPS.on&&LOC.mode!=='sim') mode('sim'); if(!NAV.open(s,pos,{sim:!GPS.on,live:GPS.on,test:!!GPS.shift})){ flat('เครื่องนี้เปิดแผนที่ 3D ไม่ได้'); return; } if(!GPS.on){ const [z,zd]=place(snap(pos).q); GPS.zone=zd*M_PER_PX<30?z:null; goWalk(s); } gpsUI(); simUI(); ui(); }
 // อยู่หน้างาน: ใช้ตำแหน่งจริง / เปิดบนคอม: เดินจำลอง
 function navTo(s){ if(here()){ openNav(s); return; } if(canGPS&&matchMedia('(pointer:coarse)').matches){ NAV.want=s; if(!GPS.on) askGPS(); } else openNav(s,true); }
-$('#gonav').onclick=()=>navTo(cur);
+$('#gonav').onclick=$('#pnav').onclick=()=>navTo(cur);
 $('#nmute').onclick=()=>{ if(A.playing) rest(); else { A.play(); ui(); } };
 $('#nsee').onclick=()=>{ const s=NAV.to; NAV.close(); openStop(s); };
 $('#nar').onclick=()=>{ cur=NAV.to; NAV.close(); show(); openAR(cur.qr&&GPS.on?'scan':undefined); };
@@ -290,7 +292,9 @@ small.addEventListener('change',()=>{ document.body.classList.remove('app'); $('
 document.addEventListener('visibilitychange',()=>{ if(document.hidden&&!GPS.on){ stopSay(); if(A.playing) rest(); } }); addEventListener('pagehide',()=>{ stopSay(); A.pause(); }); // ออกจากหน้าเว็บ: พักไว้ กลับมาเล่นต่อได้
 
 // ---------- ผังเสียงของเมือง (landing.js) และภาพหน้าแรก โหลดเมื่อใช้
-$$('[data-cover]').forEach(b=>b.onclick=async()=>{ stopSay(); if(A.playing) rest(); try{ if(!COVER){ if(!window.makeCover) await LOAD('landing.js'); COVER=window.COVER=makeCover({A,legs,calm,quiet:()=>{}}); } turn('pad',true,()=>COVER.show()); }catch(e){ console.error(e); note('โหลดผังเสียงไม่สำเร็จ',['ลองอีกครั้ง',()=>b.click(),'r']); } });
+const cover=async()=>{ if(!COVER){ if(!window.makeCover) await LOAD('landing.js'); COVER=window.COVER=makeCover({A,legs,calm,quiet:()=>{}}); } };
+if($('#cover').open) cover().then(()=>$('#cover').open&&COVER.show()).catch(()=>$('#cover').close());
+$$('[data-cover]').forEach(b=>b.onclick=async()=>{ stopSay(); if(A.playing) rest(); try{ await cover(); turn('pad',true,()=>COVER.show()); }catch(e){ console.error(e); note('โหลดผังเสียงไม่สำเร็จ',['ลองอีกครั้ง',()=>b.click(),'r']); } });
 Promise.all([LOAD('hudart.js'),LOAD('hud.js')]).then(()=>{ const b=$('#hudbox'), k=$('#still'); makeHUD(b,{calm}); b.append(k); k.hidden=calm; k.onclick=()=>{ const on=b.classList.toggle('hold'); k.setAttribute('aria-pressed',on); k.setAttribute('aria-label',on?'เล่นภาพเคลื่อนไหว':'หยุดภาพเคลื่อนไหว'); k.querySelector('path').setAttribute('d',on?'M8 5l11 7-11 7z':'M8 5v14M16 5v14'); }; new IntersectionObserver(l=>b.classList.toggle('away',!l[0].isIntersecting)).observe(b); }).catch(()=>{ $('#hudbox').innerHTML=`<img src="${img(STOPS[0])}" alt="แบบจำลองประตูเมืองเก่าสงขลา">`; });
 if(TEAM){ $('#team').hidden=false; $('#team').open=true; }
 
@@ -306,6 +310,6 @@ else if(location.hash&&location.hash.length>1&&small.matches===false) document.g
 addEventListener('hashchange',()=>{ const q=QR(location.hash), s=q||fromHash(); if(!s) return; if(q&&!GPS.on){ viaQR(q); mode('explore'); } if(s!==cur) select(s,{push:false}); if(q) openStop(q); });
 try{ const w=sessionStorage.getItem('songkhla-again'); if(w){ sessionStorage.removeItem('songkhla-again'); if(canGPS){ if(small.matches) setTab('map'); NAV.want=by[w]||null; startGPS(); } } }catch(e){ console.error(e); }
 if(A.dead) note('ระบบเสียงโหลดไม่สำเร็จ แผนที่และเรื่องเล่ายังอ่านได้',['โหลดใหม่',()=>location.reload(),'r'],['อ่านต่อ',null]); // ส่วน 3 มิติที่หายไปจะบอกตอนกดใช้ ไม่ขวางหน้าแรก
-(window.requestIdleCallback||setTimeout)(()=>{ const i=new Image(); i.src='img/map.webp?v=52'; i.decode?.().catch(()=>{}); });
+(window.requestIdleCallback||setTimeout)(()=>{ const i=new Image(); i.src='img/map.webp?v=53'; i.decode?.().catch(()=>{}); });
 document.documentElement.classList.add('ok');
 }
